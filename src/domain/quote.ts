@@ -116,6 +116,9 @@ export function checkQuoteIntegrity(q: QuoteIntegritySnapshot): string[] {
 
   if (q.status === "draft") {
     if (q.sentAt !== null) violations.push("draft quote has sentAt set");
+    // expiresAt is fixed only at send (expiresAtFor, ADR-0007); a draft
+    // carrying one is illegal stored state, the sibling of sentAt/decidedAt.
+    if (q.expiresAt !== null) violations.push("draft quote has expiresAt set");
     if (q.decidedAt !== null) violations.push("draft quote has decidedAt set");
   } else {
     if (q.sentAt === null) violations.push(`${q.status} quote is missing sentAt`);
@@ -127,7 +130,10 @@ export function checkQuoteIntegrity(q: QuoteIntegritySnapshot): string[] {
     violations.push(`${q.status} quote is missing decidedAt`);
   }
 
-  if (q.lineItemAmountsCents.length === 0 && q.status !== "draft") {
+  // A quote always keeps >=1 line item (the vehicle): createQuote seeds it and
+  // removeLineItem refuses to drop the last one, for drafts too. So zero line
+  // items is corruption in any status, not just after send.
+  if (q.lineItemAmountsCents.length === 0) {
     violations.push(`${q.status} quote has no line items`);
   }
 

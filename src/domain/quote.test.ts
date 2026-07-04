@@ -235,6 +235,33 @@ describe("checkQuoteIntegrity (runtime tripwire, ADR-0004)", () => {
     ).toContainEqual(expect.stringContaining("draft quote has sentAt"));
   });
 
+  it("flags a draft with expiresAt set (illegal stored state)", () => {
+    // expiresAt is fixed only at send (expiresAtFor); a draft carrying one is
+    // corruption, the same class as a draft with sentAt or decidedAt set.
+    expect(
+      checkQuoteIntegrity({
+        ...healthySent,
+        status: "draft",
+        sentAt: null,
+      }),
+    ).toContainEqual(expect.stringContaining("draft quote has expiresAt"));
+  });
+
+  it("flags a draft with no line items (a quote always keeps the vehicle)", () => {
+    // createQuote seeds the vehicle line item and removeLineItem refuses to
+    // drop the last one, so the >=1 invariant holds for drafts too — a stored
+    // empty draft is corruption the tripwire must catch.
+    expect(
+      checkQuoteIntegrity({
+        ...healthySent,
+        status: "draft",
+        sentAt: null,
+        expiresAt: null,
+        lineItemAmountsCents: [],
+      }),
+    ).toContainEqual(expect.stringContaining("no line items"));
+  });
+
   it("flags an accepted quote missing decidedAt", () => {
     expect(
       checkQuoteIntegrity({ ...healthySent, status: "accepted" }),

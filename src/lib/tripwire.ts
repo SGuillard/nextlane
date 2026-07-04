@@ -17,8 +17,13 @@ function deploymentId(): string {
 }
 
 // Per-instance dedupe: a corrupt row is re-detected on every page view, but
-// must not open an issue per view (repo flooding + PAT rate-limit burn).
+// must not open an issue per view (repo flooding + PAT rate-limit burn). Only
+// quotes whose issue was confirmed created/existing land here.
 const reportedThisInstance = new Set<string>();
+// Attempts currently awaiting GitHub, so two near-simultaneous detections on
+// the same warm instance don't both POST. Cleared when the attempt settles;
+// only a successful attempt graduates to reportedThisInstance.
+const inFlightThisInstance = new Set<string>();
 
 const GITHUB_HEADERS = (token: string) => ({
   Authorization: `Bearer ${token}`,
@@ -26,14 +31,18 @@ const GITHUB_HEADERS = (token: string) => ({
   "Content-Type": "application/json",
 });
 
+// Returns true when the corrupt quote is now covered by a triage issue
+// (freshly created, or already open). Returns false when it is not — unconfigured,
+// or the create failed — so the caller does NOT mark it reported and a later
+// detection retries instead of losing the corruption silently.
 async function openTriageIssueOnce(
   quoteId: string,
   title: string,
   body: string,
-): Promise<void> {
+): Promise<boolean> {
   const token = process.env.GITHUB_ISSUES_TOKEN;
   const repo = process.env.GITHUB_REPO;
-  if (!token || !repo) return; // logged only — token is production-only config
+  if (!token || !repo) return false; // logged only — token is production-only config
 
   // Cross-instance dedupe: skip if an open tripwire issue for this quote
   // already exists (the in-memory Set only guards a single warm instance).
@@ -46,7 +55,7 @@ async function openTriageIssueOnce(
   );
   if (search.ok) {
     const { total_count } = (await search.json()) as { total_count: number };
-    if (total_count > 0) return;
+    if (total_count > 0) return true; // already covered by an open issue
   }
 
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
@@ -58,7 +67,9 @@ async function openTriageIssueOnce(
     console.error(
       `[tripwire] failed to open issue: ${res.status} ${await res.text()}`,
     );
+    return false;
   }
+  return true;
 }
 
 // Never breaks or slows the request it rides on; waitUntil keeps the
@@ -86,12 +97,24 @@ export function assertQuoteIntegrity(snapshot: QuoteIntegritySnapshot): void {
     `[tripwire] ${title}\n${violations.map((v) => `  - ${v}`).join("\n")}`,
   );
 
-  if (reportedThisInstance.has(snapshot.id)) return;
-  reportedThisInstance.add(snapshot.id);
+  // Skip if already reported, or an attempt for this quote is still in flight
+  // on this instance (stops two near-simultaneous detections both POSTing).
+  if (
+    reportedThisInstance.has(snapshot.id) ||
+    inFlightThisInstance.has(snapshot.id)
+  ) {
+    return;
+  }
+  inFlightThisInstance.add(snapshot.id);
 
-  const report = openTriageIssueOnce(snapshot.id, title, body).catch((e) =>
-    console.error("[tripwire] issue creation failed", e),
-  );
+  const report = openTriageIssueOnce(snapshot.id, title, body)
+    .then((covered) => {
+      // Mark reported only on confirmed coverage; a failed attempt stays
+      // eligible for retry on the next detection.
+      if (covered) reportedThisInstance.add(snapshot.id);
+    })
+    .catch((e) => console.error("[tripwire] issue creation failed", e))
+    .finally(() => inFlightThisInstance.delete(snapshot.id));
   try {
     waitUntil(report);
   } catch {

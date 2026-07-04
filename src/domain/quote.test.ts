@@ -10,6 +10,7 @@ import {
   expiresAtFor,
   isEditable,
   isTerminal,
+  totalWouldBeNegative,
 } from "./quote";
 
 // The forward-only lifecycle from CONTEXT.md, written out exhaustively so any
@@ -159,6 +160,48 @@ describe("computeTotalCents — total = Σ lines − discount − trade-in", () 
   });
 });
 
+describe("totalWouldBeNegative (Total is never negative — write guard)", () => {
+  it("is true when the discount alone exceeds the subtotal", () => {
+    expect(
+      totalWouldBeNegative({
+        lineItemAmountsCents: [100000],
+        discountCents: 100001,
+        tradeInCreditCents: 0,
+      }),
+    ).toBe(true);
+  });
+
+  it("is true when discount plus trade-in credit exceed the subtotal", () => {
+    expect(
+      totalWouldBeNegative({
+        lineItemAmountsCents: [100000],
+        discountCents: 60000,
+        tradeInCreditCents: 60000,
+      }),
+    ).toBe(true);
+  });
+
+  it("allows a total of exactly zero (the floor is inclusive)", () => {
+    expect(
+      totalWouldBeNegative({
+        lineItemAmountsCents: [100000],
+        discountCents: 100000,
+        tradeInCreditCents: 0,
+      }),
+    ).toBe(false);
+  });
+
+  it("is false for a normal positive total", () => {
+    expect(
+      totalWouldBeNegative({
+        lineItemAmountsCents: [100000],
+        discountCents: 5000,
+        tradeInCreditCents: 1000,
+      }),
+    ).toBe(false);
+  });
+});
+
 describe("checkQuoteIntegrity (runtime tripwire, ADR-0004)", () => {
   const healthySent = {
     id: "q1",
@@ -213,5 +256,18 @@ describe("checkQuoteIntegrity (runtime tripwire, ADR-0004)", () => {
     expect(
       checkQuoteIntegrity({ ...healthySent, lineItemAmountsCents: [] }),
     ).toContainEqual(expect.stringContaining("no line items"));
+  });
+
+  it("flags a quote whose derived total is negative (over-discount / over-credit)", () => {
+    // Each field is individually a valid non-negative integer, so the
+    // per-field checks pass — but the derived total is below zero, which the
+    // write guards forbid and the tripwire must catch as stored corruption.
+    expect(
+      checkQuoteIntegrity({
+        ...healthySent,
+        lineItemAmountsCents: [100000],
+        discountCents: 150000,
+      }),
+    ).toContainEqual(expect.stringContaining("total is negative"));
   });
 });

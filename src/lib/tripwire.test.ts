@@ -107,4 +107,22 @@ describe("assertQuoteIntegrity → triage issue wiring (ADR-0004)", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("does not mark a quote reported when issue creation fails, so a later view retries", async () => {
+    vi.stubEnv("GITHUB_ISSUES_TOKEN", "t");
+    vi.stubEnv("GITHUB_REPO", "acme/nextlane");
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ total_count: 0 }) }) // search 1
+      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "boom" }) // create 1 fails
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ total_count: 0 }) }) // search 2
+      .mockResolvedValueOnce({ ok: true, json: async () => ({}) }); // create 2 succeeds
+
+    assertQuoteIntegrity(corruptSnapshot("q-retry"));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    // The first attempt failed, so the id must NOT be marked reported —
+    // a subsequent detection re-attempts instead of silently giving up.
+    assertQuoteIntegrity(corruptSnapshot("q-retry"));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+  });
 });

@@ -73,6 +73,14 @@ export function computeTotalCents(input: TotalInput): number {
   return subtotal - input.discountCents - input.tradeInCreditCents;
 }
 
+// Total is never negative (CONTEXT.md): a discount or trade-in credit that
+// would push Σ line items − discount − trade-in below zero is rejected upfront
+// by the server-action guards. computeTotalCents itself stays permissive (pure
+// arithmetic); the floor is a domain rule enforced at the write boundary.
+export function totalWouldBeNegative(input: TotalInput): boolean {
+  return computeTotalCents(input) < 0;
+}
+
 // --- Integrity (the runtime tripwire's contract, ADR-0004) ---
 
 export interface QuoteIntegritySnapshot {
@@ -121,6 +129,19 @@ export function checkQuoteIntegrity(q: QuoteIntegritySnapshot): string[] {
 
   if (q.lineItemAmountsCents.length === 0 && q.status !== "draft") {
     violations.push(`${q.status} quote has no line items`);
+  }
+
+  // Total is never negative (CONTEXT.md). Computed directly rather than via
+  // computeTotalCents, which throws on the non-integer inputs already flagged
+  // above — a corrupt row must still yield a clean violation list, not a crash.
+  const total =
+    q.lineItemAmountsCents.reduce((sum, a) => sum + a, 0) -
+    q.discountCents -
+    q.tradeInCreditCents;
+  if (total < 0) {
+    violations.push(
+      `total is negative (${total}) — discount and trade-in exceed line items`,
+    );
   }
 
   return violations;

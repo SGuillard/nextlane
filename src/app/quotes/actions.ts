@@ -7,6 +7,7 @@ import {
   effectiveStatus,
   expiresAtFor,
   isEditable,
+  totalWouldBeNegative,
 } from "@/domain/quote";
 import { parseEuroToCents } from "@/domain/money";
 import { prisma } from "@/lib/prisma";
@@ -92,31 +93,64 @@ export async function addLineItem(quoteId: string, formData: FormData): Promise<
 
 export async function removeLineItem(quoteId: string, lineItemId: string): Promise<void> {
   await requireSession();
-  const quote = await requireEditableQuote(quoteId);
-  if (quote.lineItems.length <= 1) {
+  await requireEditableQuote(quoteId);
+
+  // Atomic guard: lock the parent quote row so two concurrent removals cannot
+  // both pass the "keeps >=1 line item" check and race the quote down to zero
+  // line items. Mirrors the conditional-update discipline sendQuote/decideQuote
+  // use for status transitions — a stale in-memory length check is not enough.
+  const removed = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "quote" WHERE id = ${quoteId} FOR UPDATE`;
+    const remaining = await tx.lineItem.count({ where: { quoteId } });
+    if (remaining <= 1) return false;
+    await tx.lineItem.deleteMany({ where: { id: lineItemId, quoteId } });
+    return true;
+  });
+  if (!removed) {
     fail(quoteId, "A quote keeps at least one line item — the vehicle.");
   }
-  await prisma.lineItem.deleteMany({ where: { id: lineItemId, quoteId } });
   revalidatePath(`/quotes/${quoteId}`);
 }
 
 export async function setDiscount(quoteId: string, formData: FormData): Promise<void> {
   await requireSession();
-  await requireEditableQuote(quoteId);
+  const quote = await requireEditableQuote(quoteId);
   const discountCents = parseEuroToCents(String(formData.get("amount") ?? ""));
   if (discountCents === null) fail(quoteId, "Discount must be a euro amount like 500,00 (0 to remove).");
+  // Total is never negative (CONTEXT.md): a discount cannot exceed the quote's
+  // value net of the trade-in credit.
+  if (
+    totalWouldBeNegative({
+      lineItemAmountsCents: quote.lineItems.map((l) => l.amountCents),
+      discountCents,
+      tradeInCreditCents: quote.tradeIn?.creditCents ?? 0,
+    })
+  ) {
+    fail(quoteId, "Discount cannot exceed the quote total — that would make the Total negative.");
+  }
   await prisma.quote.update({ where: { id: quoteId }, data: { discountCents } });
   revalidatePath(`/quotes/${quoteId}`);
 }
 
 export async function setTradeIn(quoteId: string, formData: FormData): Promise<void> {
   await requireSession();
-  await requireEditableQuote(quoteId);
+  const quote = await requireEditableQuote(quoteId);
   const description = String(formData.get("description") ?? "").trim();
   const creditCents = parseEuroToCents(String(formData.get("credit") ?? ""));
   if (!description) fail(quoteId, "Trade-in description is required.");
   if (creditCents === null || creditCents === 0) {
     fail(quoteId, "Trade-in credit must be a euro amount greater than zero, like 8500,00.");
+  }
+  // Total is never negative (CONTEXT.md): a trade-in credit cannot exceed the
+  // quote's value net of the discount.
+  if (
+    totalWouldBeNegative({
+      lineItemAmountsCents: quote.lineItems.map((l) => l.amountCents),
+      discountCents: quote.discountCents,
+      tradeInCreditCents: creditCents,
+    })
+  ) {
+    fail(quoteId, "Trade-in credit cannot exceed the quote total — that would make the Total negative.");
   }
 
   await prisma.tradeIn.upsert({

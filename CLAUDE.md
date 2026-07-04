@@ -15,6 +15,9 @@ that introduces it.
 ## Invariants (non-negotiable, feature-agnostic)
 
 - **Total is derived, never stored**: `total = Σ line items − discount − trade-in credit`.
+- **Total is never negative**: a discount or trade-in credit that would push the
+  Total below zero is rejected at the write guard (`totalWouldBeNegative`); a
+  stored negative Total is flagged by the tripwire.
 - **Money is integer euro cents** (EUR only), via `src/domain/money.ts` —
   no floats anywhere in a money path, including formatting.
 - **The lifecycle is forward-only**: draft → sent → accepted | declined |

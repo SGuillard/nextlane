@@ -40,7 +40,9 @@ _Avoid_: Gross total, base price
 
 **Total**:
 The amount the customer pays: the sum of line items, minus the discount, minus
-the trade-in credit. Always derived, never stored as an independent fact.
+the trade-in credit. Always derived, never stored as an independent fact. Never
+negative — a discount or trade-in credit that would take it below zero is
+rejected when written.
 _Avoid_: Price, grand total, amount due
 
 **Money**:

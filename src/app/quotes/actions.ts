@@ -8,8 +8,10 @@ import {
   expiresAtFor,
   isEditable,
   totalWouldBeNegative,
+  type QuoteStatus,
 } from "@/domain/quote";
 import { parseEuroToCents } from "@/domain/money";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { toIntegritySnapshot } from "@/lib/quote-view";
@@ -37,6 +39,24 @@ async function requireEditableQuote(quoteId: string) {
     fail(quoteId, "Only draft quotes can be edited.");
   }
   return quote;
+}
+
+// Lock the quote row and read its status in one round-trip. A concurrent
+// sendQuote (draft→sent) between a caller's stale pre-check and its write must
+// not slip an edit past the forward-only lifecycle (issue #3 C): the FOR UPDATE
+// serialises against that send, and the status returned is the value under the
+// lock. Every multi-statement mutation guards on this; single-statement writes
+// (setDiscount, decideQuote) instead carry the guard in a conditional
+// updateMany where-clause. Centralised so the lock-then-read contract lives in
+// exactly one place — a divergent copy would silently reopen the race.
+async function isLockedDraft(
+  tx: Prisma.TransactionClient,
+  quoteId: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<
+    { status: QuoteStatus }[]
+  >`SELECT status FROM "quote" WHERE id = ${quoteId} FOR UPDATE`;
+  return rows[0]?.status === "draft";
 }
 
 export async function createQuote(formData: FormData): Promise<void> {
@@ -83,8 +103,10 @@ export async function addLineItem(quoteId: string, formData: FormData): Promise<
   // removeLineItem's FOR UPDATE discipline. max + 1, not count: after a removal
   // the count collides with an existing row and Postgres gives ties no stable
   // order.
-  await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "quote" WHERE id = ${quoteId} FOR UPDATE`;
+  const outcome = await prisma.$transaction(async (tx) => {
+    // Re-check status under the row lock (issue #3 C): the stale pre-check above
+    // is not enough against a concurrent sendQuote.
+    if (!(await isLockedDraft(tx, quoteId))) return "notdraft";
     const max = await tx.lineItem.aggregate({
       where: { quoteId },
       _max: { sortOrder: true },
@@ -97,7 +119,9 @@ export async function addLineItem(quoteId: string, formData: FormData): Promise<
         sortOrder: (max._max.sortOrder ?? -1) + 1,
       },
     });
+    return "ok";
   });
+  if (outcome === "notdraft") fail(quoteId, "Only draft quotes can be edited.");
   revalidatePath(`/quotes/${quoteId}`);
 }
 
@@ -110,7 +134,8 @@ export async function removeLineItem(quoteId: string, lineItemId: string): Promi
   // conditional-update discipline sendQuote/decideQuote use — a stale in-memory
   // check is not enough.
   const outcome = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "quote" WHERE id = ${quoteId} FOR UPDATE`;
+    // Re-check status under the row lock (issue #3 C) before any read or write.
+    if (!(await isLockedDraft(tx, quoteId))) return "notdraft";
     const items = await tx.lineItem.findMany({ where: { quoteId } });
     // Keep >=1 line item (the vehicle).
     if (items.length <= 1) return "min";
@@ -137,6 +162,9 @@ export async function removeLineItem(quoteId: string, lineItemId: string): Promi
     await tx.lineItem.deleteMany({ where: { id: lineItemId, quoteId } });
     return "ok";
   });
+  if (outcome === "notdraft") {
+    fail(quoteId, "Only draft quotes can be edited.");
+  }
   if (outcome === "min") {
     fail(quoteId, "A quote keeps at least one line item — the vehicle.");
   }
@@ -168,7 +196,14 @@ export async function setDiscount(quoteId: string, formData: FormData): Promise<
   ) {
     fail(quoteId, "Discount cannot exceed the quote total — that would make the Total negative.");
   }
-  await prisma.quote.update({ where: { id: quoteId }, data: { discountCents } });
+  // Conditional on status=draft at the write: a concurrent sendQuote between the
+  // pre-check and here must not let an edit land on a non-draft quote (issue
+  // #3 C). Zero rows matched → the quote left draft → reject.
+  const result = await prisma.quote.updateMany({
+    where: { id: quoteId, status: "draft" },
+    data: { discountCents },
+  });
+  if (result.count === 0) fail(quoteId, "Only draft quotes can be edited.");
   revalidatePath(`/quotes/${quoteId}`);
 }
 
@@ -193,18 +228,34 @@ export async function setTradeIn(quoteId: string, formData: FormData): Promise<v
     fail(quoteId, "Trade-in credit cannot exceed the quote total — that would make the Total negative.");
   }
 
-  await prisma.tradeIn.upsert({
-    where: { quoteId },
-    update: { description, creditCents },
-    create: { quoteId, description, creditCents },
+  // Upsert under the row lock (issue #3 C): a concurrent sendQuote must not
+  // attach a trade-in to a non-draft quote. An upsert can't carry the status
+  // guard in its where-clause, so the lock + re-check enforces it.
+  const outcome = await prisma.$transaction(async (tx) => {
+    if (!(await isLockedDraft(tx, quoteId))) return "notdraft";
+    await tx.tradeIn.upsert({
+      where: { quoteId },
+      update: { description, creditCents },
+      create: { quoteId, description, creditCents },
+    });
+    return "ok";
   });
+  if (outcome === "notdraft") fail(quoteId, "Only draft quotes can be edited.");
   revalidatePath(`/quotes/${quoteId}`);
 }
 
 export async function removeTradeIn(quoteId: string): Promise<void> {
   await requireSession();
   await requireEditableQuote(quoteId);
-  await prisma.tradeIn.deleteMany({ where: { quoteId } });
+  // Delete under the row lock (issue #3 C): a concurrent sendQuote must not
+  // mutate a non-draft quote. A draft with no trade-in is a legitimate no-op
+  // (deleteMany count 0), not a rejection — only a non-draft status is refused.
+  const outcome = await prisma.$transaction(async (tx) => {
+    if (!(await isLockedDraft(tx, quoteId))) return "notdraft";
+    await tx.tradeIn.deleteMany({ where: { quoteId } });
+    return "ok";
+  });
+  if (outcome === "notdraft") fail(quoteId, "Only draft quotes can be edited.");
   revalidatePath(`/quotes/${quoteId}`);
 }
 
@@ -246,11 +297,14 @@ export async function decideQuote(quoteId: string, decision: "accepted" | "decli
   if (decision !== "accepted" && decision !== "declined") {
     redirect("/quotes");
   }
+  // Capture `now` once: the same instant that derives the pre-check status must
+  // gate the write and stamp decidedAt, so nothing shifts under a TOCTOU race.
+  const now = new Date();
   const quote = await loadQuote(quoteId);
 
   // ADR-0007: the guard runs on the DERIVED status — a sent quote past its
   // expiry cannot be accepted, even though the column still says `sent`.
-  const current = effectiveStatus(quote.status, quote.expiresAt, new Date());
+  const current = effectiveStatus(quote.status, quote.expiresAt, now);
   if (current === "expired" && quote.status === "sent") {
     fail(quoteId, "This quote has expired — the customer can no longer decide on it.");
   }
@@ -260,9 +314,16 @@ export async function decideQuote(quoteId: string, decision: "accepted" | "decli
 
   // Conditional update: two concurrent decisions (accept + decline
   // double-click) must not overwrite a terminal state — last writer loses.
+  // `expiresAt: { gte: now }` enforces expiry atomically at the write (issue
+  // #3 B): a quote that crosses expiresAt between the check above and here
+  // matches zero rows. `gte` mirrors effectiveStatus exactly — that guard marks
+  // a quote expired only when now > expiresAt (strictly), so a quote AT its
+  // expiresAt is still decidable in both the read and the write. This does not
+  // store expiry — the column stays `sent`, expiry stays derived (ADR-0007);
+  // the bound only refuses the transition.
   const result = await prisma.quote.updateMany({
-    where: { id: quoteId, status: "sent" },
-    data: { status: decision, decidedAt: new Date() },
+    where: { id: quoteId, status: "sent", expiresAt: { gte: now } },
+    data: { status: decision, decidedAt: now },
   });
   if (result.count === 0) {
     fail(quoteId, "The quote was already decided or is no longer sent.");

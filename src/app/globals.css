@@ -126,16 +126,22 @@ select {
   min-width: 0;
 }
 
-button {
+button,
+.btn {
   font: inherit;
   padding: 8px 14px;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
+  /* .btn lets an <a> (e.g. next/link) look like a button without nesting a
+     <button> inside it — nested interactive elements are invalid/inaccessible. */
+  display: inline-block;
+  text-decoration: none;
 }
 
-button.primary {
+button.primary,
+.btn.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);

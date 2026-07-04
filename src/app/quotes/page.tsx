@@ -19,8 +19,8 @@ export default async function QuotesPage() {
     <>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1>Quotes</h1>
-        <Link href="/quotes/new">
-          <button className="primary">New quote</button>
+        <Link href="/quotes/new" className="btn primary">
+          New quote
         </Link>
       </div>
 

@@ -18,7 +18,7 @@ also eval the rails themselves, not just the app.
   and undercut "how much the AI carries."
 - **Three-layer gate.** (1) deterministic CI — lint, typecheck, unit tests,
   build; (2) invariant/contract tests that hold for *any* feature
-  (`total = Σ lines − discount`, forward-only state machine); (3) a domain-aware
+  (`total = Σ lines − discount − trade-in`, forward-only state machine); (3) a domain-aware
   AI reviewer reading the diff against `CONTEXT.md` and the ADRs.
 - **Review before ship, not after.** The brief asks how AI verifies its output
   *before* it ships. The AI review runs on the agent's own working-tree diff as
@@ -44,7 +44,9 @@ also eval the rails themselves, not just the app.
 - The CI gate is enforced server-side by branch protection on `main` (a hard
   guarantee beyond the client-side `block-commit-on-main` hook) — recorded as a
   deferred to-do in [operations.md](../operations.md).
-- Refined post-ship by two later decisions: production bug triage
-  ([ADR-0004](0004-production-bug-triage.md)) and a heterogeneous advisory PR
+- Refined post-ship by later decisions: production bug triage
+  ([ADR-0004](0004-production-bug-triage.md)); a heterogeneous advisory PR
   reviewer ([ADR-0005](0005-heterogeneous-pr-review.md)), which adds a second
-  different-family review on top of the same-family `domain-review`.
+  different-family review on top of the same-family `domain-review`; and
+  dependency upgrades via Dependabot with `triage-bug` takeover on failure
+  ([ADR-0008](0008-dependency-upgrades.md)).

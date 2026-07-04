@@ -34,7 +34,7 @@ changesets — the spec doc is the source of truth.
   `feat | fix | chore | refactor | docs | test | perf`.
 - One clear subject line; add a body only when the *why* isn't obvious.
 - End AI-authored commits with the trailer:
-  `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
+  `Co-Authored-By: Claude <noreply@anthropic.com>`
 
 ### 3. Push
 

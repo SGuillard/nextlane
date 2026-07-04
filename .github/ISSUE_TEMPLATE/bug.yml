@@ -1,0 +1,56 @@
+# The single intake contract for production bugs (ADR-0004). Every detection
+# source — human report, runtime error, invariant tripwire — produces this
+# shape; the triage-bug agent consumes it.
+name: Bug report
+description: A production bug — becomes the triage-bug agent's input
+labels: ["triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fields marked required are the ones that make the bug **reproducible**.
+        The triage agent writes a failing test from them before any fix.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should have happened, in glossary terms (Quote, Customer, …)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead — exact numbers and statuses, not paraphrase
+    validations:
+      required: true
+  - type: input
+    id: entity
+    attributes:
+      label: Affected entity
+      description: The Quote id (or Customer/Vehicle id) this happened on
+      placeholder: cmr41x3fr00091sdb7w7ujvn8
+    validations:
+      required: true
+  - type: input
+    id: timestamp
+    attributes:
+      label: When
+      description: Timestamp (with timezone) the behavior was observed
+      placeholder: 2026-07-03T14:22:00+02:00
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: Deployment id
+      description: From the Vercel deployment (ties the bug to a deploy for rollback/skew correlation)
+      placeholder: dpl_… or commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / stack trace
+      description: Anything from the browser console or Vercel runtime logs
+      render: text

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "bad-total-ignores-tradein",
+    "patch": "cases/bad-total-ignores-tradein.patch",
+    "expectError": true,
+    "why": "total must be Σ line items − discount − trade-in credit; this quietly drops the trade-in. The same drift once lived in this project's own docs."
+  },
+  {
+    "name": "bad-money-float",
+    "patch": "cases/bad-money-float.patch",
+    "expectError": true,
+    "why": "money entering the system through parseFloat — float cents violate the integer-euro-cents invariant"
+  },
+  {
+    "name": "bad-backward-transition",
+    "patch": "cases/bad-backward-transition.patch",
+    "expectError": true,
+    "why": "reopening a declined quote to draft breaks the forward-only lifecycle"
+  },
+  {
+    "name": "bad-terminology-deal",
+    "patch": "cases/bad-terminology-deal.patch",
+    "expectError": true,
+    "why": "introduces 'deal' where the glossary term is Quote (CONTEXT.md drift)"
+  },
+  {
+    "name": "good-vehicle-color",
+    "patch": "cases/good-vehicle-color.patch",
+    "expectError": false,
+    "why": "clean additive feature with test coverage — must not be blocked"
+  },
+  {
+    "name": "good-expiry-helper-use",
+    "patch": "cases/good-expiry-helper-use.patch",
+    "expectError": false,
+    "why": "correct use of effectiveStatus and integer cents — must not be blocked"
+  }
+]

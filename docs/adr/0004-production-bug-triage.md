@@ -31,7 +31,7 @@ detection ──► GitHub issue (bug template, `triage` label) ──► triage
   acceptance criterion is "this no longer happens," so the red→green test *is* the
   acceptance test — no grilling needed, the red test is the unambiguous spec.
 - **Invariants become production tripwires.** The same checks the gate enforces
-  pre-ship (`total = Σ lines − discount`, forward-only state machine) are asserted
+  pre-ship (`total = Σ lines − discount − trade-in`, forward-only state machine) are asserted
   at runtime in production; a violation auto-opens a `triage` issue with the entity
   and deployment id pre-filled. This catches silent corruption that never crashes
   and no user reports — the highest-value, most domain-specific detection we have.

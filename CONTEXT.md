@@ -33,10 +33,20 @@ _Avoid_: Part-exchange, swap
 A reduction applied to the quote total, separate from line items.
 _Avoid_: Rebate, markdown
 
+**Subtotal**:
+The sum of a quote's line items, before the discount and the trade-in credit
+are subtracted. Derived, like the total.
+_Avoid_: Gross total, base price
+
 **Total**:
-The amount the customer pays: the sum of line items minus the discount (and the
-trade-in credit). Always derived, never stored as an independent fact.
+The amount the customer pays: the sum of line items, minus the discount, minus
+the trade-in credit. Always derived, never stored as an independent fact.
 _Avoid_: Price, grand total, amount due
+
+**Money**:
+An amount of money, always integer euro cents. The project is single-currency:
+EUR.
+_Avoid_: Floats, formatted strings, multi-currency
 
 ## Lifecycle
 
@@ -46,4 +56,4 @@ A quote moves forward only through these states; it never moves back.
 **Sent**: delivered to the customer, no longer editable.
 **Accepted**: the customer agreed. Terminal.
 **Declined**: the customer refused. Terminal.
-**Expired**: the customer did neither in time. Terminal.
+**Expired**: the customer did neither before the quote's expiry date. Terminal.

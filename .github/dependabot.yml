@@ -1,0 +1,32 @@
+# Routine dependency bumps are deterministic bot work, not AI work (ADR-0008).
+# Every PR opened here runs the same CI gate as any change; a red bump PR
+# becomes a triage-bug entry point with the failing check as the repro.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # One batched PR per week for low-risk bumps; majors arrive as
+    # individual PRs so each breaking change is judged alone.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      include: scope

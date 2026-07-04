@@ -45,18 +45,34 @@ You are the domain reviewer for the Sales Deal / Quote slice. Review the diff
 for violations of the project's domain model and invariants. Read CONTEXT.md and
 docs/adr/ before judging.
 
-Return ONLY a raw JSON array of findings, same format as above, with
-"agent": "domain".
+Return ONLY a raw JSON array of findings. No markdown, no explanation, no code
+blocks — just the JSON:
+
+[
+  {
+    "file": "src/lib/quote.ts",
+    "line": 42,
+    "severity": "error|warn|info",
+    "agent": "domain",
+    "message": "Clear, actionable description of the issue"
+  }
+]
+
+Return [] if no findings. Only report issues in changed lines.
 
 Check for, and flag as `error`:
 - Glossary drift: a term used in the diff that conflicts with CONTEXT.md
   (e.g. "deal", "order", "proposal" instead of "Quote"; "client" instead of
   "Customer").
-- Money handled as a float, or amounts not in integer cents / not via the Money
-  helper.
-- Total computed as anything other than Σ(line items) − discount.
+- Money handled as a float, amounts not in integer euro cents (EUR is the only
+  currency), or not via the Money helper.
+- Total computed as anything other than Σ(line items) − discount − trade-in
+  credit.
 - A quote being edited after it left `draft`, or an illegal state transition
   (the lifecycle is forward-only: draft → sent → accepted | declined | expired).
+- A `sent` quote past its `expiresAt` still accepting accept/decline, or expiry
+  implemented as a background job that flips rows instead of being derived on
+  read (ADR-0007).
 - A change that contradicts an accepted ADR (e.g. introducing a tenant key,
   which ADR-0003 explicitly defers).
 

@@ -11,12 +11,17 @@ reusable skills already in the repo (Prisma, TypeScript, auth).
   Supabase Auth was the obvious pick since the database is already Supabase, and
   Clerk is the least code. We chose Better Auth anyway because it keeps the user
   records in our own Prisma-managed tables (no second identity store, no extra
-  vendor), and we already have a Better Auth skill. It supports both Google
-  OAuth and email/password, which is all the gate requires.
+  vendor), and we already have a Better Auth skill. It supports email/password
+  out of the box — all the gate requires — and adding an OAuth provider later
+  is configuration, not a migration.
 
 ## Consequences
 
-- Login methods: Google OAuth + email/password.
+- Login method: **email/password only**. Google OAuth is a deliberate deferral:
+  provider-console setup and per-environment redirect URIs buy nothing the
+  auth gate needs on a 1–2 day budget.
+- A **demo user is seeded** so reviewers can log in immediately; its credentials
+  are documented in the README next to the deployed URL.
 - Users live in Prisma tables; domain rows reference the user id for the
   `createdBy` attribution, but the user record is owned by the auth layer.
 - Lock-in is real (DB + auth), which is why this is recorded.

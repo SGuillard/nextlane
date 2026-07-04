@@ -15,7 +15,7 @@ PR review (ADR-0005); migrations at deploy (ADR-0006).
 - [ ] Confirm Vercel preview-per-PR + production-from-`main`-only — see below.
 - [ ] Turn on Vercel **skew protection** (Pro) — see below.
 - Manual-approval canary rolling release (Pro) — **deferred**, mention only (ADR-0003 low traffic); see §2.
-- [ ] Add the **heterogeneous AI review** as a required status check — see below.
+- [ ] Enforce a **heterogeneous AI review ran** before merge (advisory findings) — Copilot-review ruleset or an `ai-review` CI check; see §3.
 - [ ] Wire **bug-triage intake**: bug issue template + `triage` label + trigger — see below.
 - [ ] Create the **tripwire token** (fine-grained PAT, Issues read/write only) and set it in Vercel — see below.
 - [ ] Set the **Vercel environment variables** (pooled + direct DB URLs, auth secret) — see below.
@@ -123,39 +123,59 @@ path, gated by traffic (ADR-0003), not by cost.
 
 ---
 
-## 3. Heterogeneous AI review as a required check (GitHub)
+## 3. Heterogeneous AI review, gated on completion (GitHub)
 
 Decision and rationale: ADR-0005. A second AI reviewer from a **different model
-family** posts severity-tagged findings (`error` / `warn` / `info`) on every PR.
-The findings are **advisory** (they inform the human's merge click, they do not
-auto-veto), but **merge is blocked until the review has run and posted**.
+family** than Claude reviews every PR. The requirement is precise: **merge is
+blocked until a review has run and posted; the review's findings are advisory**
+(they inform the human's merge click, they never auto-veto). The guard is "a
+fresh-eyes review happened," not "the review approved."
 
-**How it gates.** The review is a CI job that posts a PR review, then exits `0`
-whenever it *completed*, and non-zero only if it **failed to run**. Add that job
-as a **required status check** so merge is blocked until the review exists — the
-guard is "a fresh-eyes review happened," not "the review approved."
+**Reviewer — pick one** (running two just doubles PR noise):
 
-**To wire it (run later, needs GitHub access + a second-model API key):**
+| Reviewer | Family | Posts | Notes |
+| --- | --- | --- | --- |
+| **GitHub Copilot code review** | non-Claude | PR review (comments) | chosen; native, no API key; needs a Copilot plan that includes code review |
+| Cursor Bugbot | non-Claude | PR review + comments | the `cursor[bot]` App is already installed but **disabled** — it currently posts only a "not enabled" notice on each push. Enable in the Cursor dashboard, or uninstall to stop the noise |
 
-- Add the review job to `.github/workflows/` (calls a different-family model;
-  reads the PR diff; posts findings via the PR review API; exits `0` on completion,
-  non-zero only on infra/API failure). Store the API key as a repo secret.
-- Add its check name to branch protection's required checks, next to `verify`:
+Neither emits a **status check** named `ai-review`; both post a **review**. That
+shapes how "the review ran" is gated:
+
+**Gating — two mechanisms, same intent:**
+
+- **A. Require the review itself (chosen path, no CI job).** In a `main` **ruleset**
+  (Settings → Rules → Rulesets) enable **"Request pull request review from
+  Copilot"** and require it. Merge then waits until Copilot's review is posted;
+  because Copilot reviews as *comments* (never "changes requested"), its findings
+  do not block — advisory by construction. Availability depends on the Copilot plan.
+- **B. Require a status check (ADR-0005's original mechanism).** A CI job runs the
+  review, posts findings, and exits `0` whenever it *completed* (non-zero only if
+  it **failed to run**); its check name (`ai-review`) is a required check. This
+  gives "ran, verdict advisory" via a real status check — use it if the plan can't
+  gate on a Copilot review, or a status-check gate is preferred.
+
+**Current state (2026-07-04):** `main`'s required checks are `["verify"]` only —
+the previously-configured `ai-review` status check was removed because no job
+produced it (it blocked every PR indefinitely). So the different-family review
+currently runs **advisory and ungated**. Apply mechanism A or B to enforce
+"review ran."
+
+**Command (mechanism B — add `ai-review` back next to `verify`):**
 
   ```bash
-  gh api -X PATCH repos/sguillard/nextlane/branches/main/protection/required_status_checks \
-    -F 'contexts[]=verify' \
-    -F 'contexts[]=ai-review'
+  gh api -X PATCH repos/SGuillard/nextlane/branches/main/protection/required_status_checks \
+    --input - <<'JSON'
+  { "contexts": ["verify", "ai-review"] }
+  JSON
   ```
 
-- The lowest-friction starting point is **GitHub Copilot code review**
-  (`request_copilot_review`) — a different model, native integration, no key to
-  manage — promoted to a required check.
+  (The old `-F 'contexts[]=...'` form 422s — this endpoint needs a JSON body via
+  `--input`. Owner is `SGuillard`, case-sensitive.)
 
-**Knobs (per ADR-0005):** keep it **advisory** for now (an `error` finding does
-not block merge — a human can override with eyes open). A future hard-stop is a
-one-line flip: make the job exit non-zero on `error`. Tier it to
-invariant-touching changes and hotfixes; trivial fixes skip it.
+**Knob (per ADR-0005):** the verdict stays **advisory** — findings never block, a
+human merges with eyes open. A future hard-stop is a one-line flip (mechanism B:
+exit non-zero on an `error` finding). Tier it to invariant-touching changes and
+hotfixes; trivial fixes skip it.
 
 ---
 

@@ -106,18 +106,45 @@ export async function removeLineItem(quoteId: string, lineItemId: string): Promi
   await requireEditableQuote(quoteId);
 
   // Atomic guard: lock the parent quote row so two concurrent removals cannot
-  // both pass the "keeps >=1 line item" check and race the quote down to zero
-  // line items. Mirrors the conditional-update discipline sendQuote/decideQuote
-  // use for status transitions — a stale in-memory length check is not enough.
-  const removed = await prisma.$transaction(async (tx) => {
+  // both pass the checks and race the quote into an illegal state. Mirrors the
+  // conditional-update discipline sendQuote/decideQuote use — a stale in-memory
+  // check is not enough.
+  const outcome = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "quote" WHERE id = ${quoteId} FOR UPDATE`;
-    const remaining = await tx.lineItem.count({ where: { quoteId } });
-    if (remaining <= 1) return false;
+    const items = await tx.lineItem.findMany({ where: { quoteId } });
+    // Keep >=1 line item (the vehicle).
+    if (items.length <= 1) return "min";
+    const remaining = items.filter((l) => l.id !== lineItemId);
+    if (remaining.length === items.length) return "ok"; // no match — no-op
+    // Total is never negative (CONTEXT.md): removing a line item shrinks the
+    // subtotal, so a discount / trade-in that was valid before can push Total
+    // below zero. Guard here at the same write boundary as setDiscount /
+    // setTradeIn — otherwise a user edit silently corrupts the quote and trips
+    // the tripwire.
+    const quote = await tx.quote.findUnique({
+      where: { id: quoteId },
+      include: { tradeIn: true },
+    });
+    if (
+      totalWouldBeNegative({
+        lineItemAmountsCents: remaining.map((l) => l.amountCents),
+        discountCents: quote?.discountCents ?? 0,
+        tradeInCreditCents: quote?.tradeIn?.creditCents ?? 0,
+      })
+    ) {
+      return "negative";
+    }
     await tx.lineItem.deleteMany({ where: { id: lineItemId, quoteId } });
-    return true;
+    return "ok";
   });
-  if (!removed) {
+  if (outcome === "min") {
     fail(quoteId, "A quote keeps at least one line item — the vehicle.");
+  }
+  if (outcome === "negative") {
+    fail(
+      quoteId,
+      "Removing this line item would make the Total negative — lower the discount or trade-in first.",
+    );
   }
   revalidatePath(`/quotes/${quoteId}`);
 }

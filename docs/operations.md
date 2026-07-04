@@ -148,17 +148,21 @@ shapes how "the review ran" is gated:
   Copilot"** and require it. Merge then waits until Copilot's review is posted;
   because Copilot reviews as *comments* (never "changes requested"), its findings
   do not block — advisory by construction. Availability depends on the Copilot plan.
-- **B. Require a status check (ADR-0005's original mechanism).** A CI job runs the
-  review, posts findings, and exits `0` whenever it *completed* (non-zero only if
-  it **failed to run**); its check name (`ai-review`) is a required check. This
-  gives "ran, verdict advisory" via a real status check — use it if the plan can't
-  gate on a Copilot review, or a status-check gate is preferred.
+- **B. Require a status check — implemented (chosen).** `.github/workflows/ai-review.yml`
+  posts an **`ai-review`** check that goes green once an accepted reviewer
+  (`copilot-pull-request-reviewer[bot]`, or `cursor[bot]`) has posted a review on
+  the PR — excluding Bugbot's "not enabled" notice — and stays red until then. It
+  never inspects severity (advisory), and re-runs on `pull_request_review` so it
+  flips green when the review lands. Unlike ADR-0005's original framing, the job
+  is **not** the reviewer (no model API key); it gates on the Copilot review's
+  presence. Findings-block is a future one-line flip.
 
-**Current state (2026-07-04):** `main`'s required checks are `["verify"]` only —
-the previously-configured `ai-review` status check was removed because no job
-produced it (it blocked every PR indefinitely). So the different-family review
-currently runs **advisory and ungated**. Apply mechanism A or B to enforce
-"review ran."
+**Current state (2026-07-04):** the `ai-review` workflow is committed and passing
+on PR #2, but `main`'s required checks are still `["verify"]` only — so the gate
+runs **advisory and ungated** until two steps are done: (1) add `ai-review` to the
+required checks (command below), and (2) enable **automatic** Copilot review so
+every PR gets reviewed without a manual request (else `ai-review` stays red until
+Copilot is requested by hand).
 
 **Command (mechanism B — add `ai-review` back next to `verify`):**
 

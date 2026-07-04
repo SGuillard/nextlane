@@ -16,6 +16,10 @@ on:
 
 permissions:
   pull-requests: read
+  # issues: read is needed for the issues/$PR/comments lookup below — a PR's
+  # comments are issue comments, and some accepted reviewers (e.g. cursor[bot])
+  # post their review as an issue comment, not a formal PR review.
+  issues: read
 
 jobs:
   ai-review:

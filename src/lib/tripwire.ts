@@ -62,6 +62,10 @@ async function openTriageIssueOnce(
     const { total_count } = (await search.json()) as { total_count: number };
     if (total_count > 0) return true; // already covered by an open issue
   }
+  // If the search itself failed (rate-limit / transient / permission), we
+  // deliberately fall through and create: a rare duplicate triage issue is the
+  // accepted cost of never silently dropping a detected invariant violation
+  // (ADR-0004). Dedupe is best-effort; not-missing-corruption is not.
 
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
     method: "POST",

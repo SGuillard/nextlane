@@ -69,7 +69,7 @@ export async function createQuote(formData: FormData): Promise<void> {
 
 export async function addLineItem(quoteId: string, formData: FormData): Promise<void> {
   await requireSession();
-  const quote = await requireEditableQuote(quoteId);
+  await requireEditableQuote(quoteId);
 
   const label = String(formData.get("label") ?? "").trim();
   const amountCents = parseEuroToCents(String(formData.get("amount") ?? ""));
@@ -78,15 +78,25 @@ export async function addLineItem(quoteId: string, formData: FormData): Promise<
     fail(quoteId, "Amount must be a euro amount greater than zero, like 1234,56.");
   }
 
-  await prisma.lineItem.create({
-    data: {
-      quoteId,
-      label,
-      amountCents,
-      // max + 1, not count: after a removal the count collides with an
-      // existing row and Postgres gives ties no stable order.
-      sortOrder: Math.max(-1, ...quote.lineItems.map((l) => l.sortOrder)) + 1,
-    },
+  // Atomic sortOrder: lock the parent quote so two concurrent adds can't read
+  // the same max and collide (the detail page orders by sortOrder). Mirrors
+  // removeLineItem's FOR UPDATE discipline. max + 1, not count: after a removal
+  // the count collides with an existing row and Postgres gives ties no stable
+  // order.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "quote" WHERE id = ${quoteId} FOR UPDATE`;
+    const max = await tx.lineItem.aggregate({
+      where: { quoteId },
+      _max: { sortOrder: true },
+    });
+    await tx.lineItem.create({
+      data: {
+        quoteId,
+        label,
+        amountCents,
+        sortOrder: (max._max.sortOrder ?? -1) + 1,
+      },
+    });
   });
   revalidatePath(`/quotes/${quoteId}`);
 }
@@ -115,7 +125,10 @@ export async function removeLineItem(quoteId: string, lineItemId: string): Promi
 export async function setDiscount(quoteId: string, formData: FormData): Promise<void> {
   await requireSession();
   const quote = await requireEditableQuote(quoteId);
-  const discountCents = parseEuroToCents(String(formData.get("amount") ?? ""));
+  // Blank means "remove the discount" (0), matching the field's "0 to remove"
+  // hint — an empty submit must not hard-fail.
+  const raw = String(formData.get("amount") ?? "").trim();
+  const discountCents = raw === "" ? 0 : parseEuroToCents(raw);
   if (discountCents === null) fail(quoteId, "Discount must be a euro amount like 500,00 (0 to remove).");
   // Total is never negative (CONTEXT.md): a discount cannot exceed the quote's
   // value net of the trade-in credit.

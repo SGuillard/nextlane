@@ -20,6 +20,11 @@ function deploymentId(): string {
 // must not open an issue per view (repo flooding + PAT rate-limit burn). Only
 // quotes whose issue was confirmed created/existing land here.
 const reportedThisInstance = new Set<string>();
+// Bound it so a long-lived warm instance can't grow the Set without limit. On
+// overflow, clear it: the cross-instance open-issue search in
+// openTriageIssueOnce still prevents duplicate issues after a reset, so the
+// worst case is one redundant search per quote, never a duplicate issue.
+const MAX_REPORTED = 1000;
 // Attempts currently awaiting GitHub, so two near-simultaneous detections on
 // the same warm instance don't both POST. Cleared when the attempt settles;
 // only a successful attempt graduates to reportedThisInstance.
@@ -111,7 +116,10 @@ export function assertQuoteIntegrity(snapshot: QuoteIntegritySnapshot): void {
     .then((covered) => {
       // Mark reported only on confirmed coverage; a failed attempt stays
       // eligible for retry on the next detection.
-      if (covered) reportedThisInstance.add(snapshot.id);
+      if (covered) {
+        if (reportedThisInstance.size >= MAX_REPORTED) reportedThisInstance.clear();
+        reportedThisInstance.add(snapshot.id);
+      }
     })
     .catch((e) => console.error("[tripwire] issue creation failed", e))
     .finally(() => inFlightThisInstance.delete(snapshot.id));

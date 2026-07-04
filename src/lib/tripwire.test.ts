@@ -62,6 +62,16 @@ describe("assertQuoteIntegrity → triage issue wiring (ADR-0004)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("logs the [tripwire] prefix exactly once, never doubled (issue #3 item A)", () => {
+    vi.stubEnv("GITHUB_ISSUES_TOKEN", "");
+    vi.stubEnv("GITHUB_REPO", "");
+    assertQuoteIntegrity(corruptSnapshot("q-prefix"));
+    const logged = (console.error as ReturnType<typeof vi.fn>).mock
+      .calls[0][0] as string;
+    expect(logged).not.toContain("[tripwire] [tripwire]");
+    expect(logged.startsWith("[tripwire] Quote q-prefix")).toBe(true);
+  });
+
   it("opens a triage issue with entity and deployment id when configured", async () => {
     vi.stubEnv("GITHUB_ISSUES_TOKEN", "t");
     vi.stubEnv("GITHUB_REPO", "acme/nextlane");

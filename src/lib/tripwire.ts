@@ -102,8 +102,9 @@ export function assertQuoteIntegrity(snapshot: QuoteIntegritySnapshot): void {
     "_Auto-opened by the runtime tripwire. Reproduce with a failing test before fixing (triage-bug)._",
   ].join("\n");
 
+  // `title` already starts with "[tripwire] " — don't prefix it again.
   console.error(
-    `[tripwire] ${title}\n${violations.map((v) => `  - ${v}`).join("\n")}`,
+    `${title}\n${violations.map((v) => `  - ${v}`).join("\n")}`,
   );
 
   // Skip if already reported, or an attempt for this quote is still in flight

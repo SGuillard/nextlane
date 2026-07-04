@@ -297,10 +297,13 @@ export async function decideQuote(quoteId: string, decision: "accepted" | "decli
   if (decision !== "accepted" && decision !== "declined") {
     redirect("/quotes");
   }
-  // Capture `now` once: the same instant that derives the pre-check status must
-  // gate the write and stamp decidedAt, so nothing shifts under a TOCTOU race.
-  const now = new Date();
   const quote = await loadQuote(quoteId);
+  // Capture `now` once, AFTER the read: the same instant derives the pre-check
+  // status, gates the write, and stamps decidedAt, so nothing shifts under a
+  // TOCTOU race. Capturing before loadQuote would compare the write bound
+  // against a pre-read timestamp, letting a quote that expires *during* the read
+  // still satisfy `expiresAt: { gte: now }` and be decided (Copilot, PR #14).
+  const now = new Date();
 
   // ADR-0007: the guard runs on the DERIVED status — a sent quote past its
   // expiry cannot be accepted, even though the column still says `sent`.

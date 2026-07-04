@@ -5,7 +5,9 @@ name: lockfile
 # bindings) that a macOS `npm install` cannot record. Uploads the lock as an
 # artifact to pull back and commit. Delete once the lock is fixed.
 
-on: workflow_dispatch
+on:
+  push:
+    branches: [feature/quote-slice-and-rails]
 
 jobs:
   gen:

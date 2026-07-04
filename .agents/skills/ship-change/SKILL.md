@@ -72,8 +72,14 @@ How to verify, and which acceptance tests cover the change.
 
 Print: branch name, commit subject, PR url.
 
+### 6. Hand off to `/land-change`
+
+`ship-change` ends the moment the PR is open. Driving that PR to merged — waiting
+for CI + the Copilot review, walking each review comment, and merging on the
+user's approval — is `/land-change`'s job (ADR-0009). Point the user there.
+
 ## Notes
 
 - AI review is **not** run here — `domain-review` already ran as a blocking
   step before this skill, on the working-tree diff. `ship-change` only commits
-  and opens the PR.
+  and opens the PR; `/land-change` takes it from there.

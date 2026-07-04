@@ -1,5 +1,9 @@
 # Production bug triage
 
+> Status: the *Merge / deploy* row of the autonomy boundary below is **amended by
+> ADR-0009** — merge is now agent-executed on explicit in-session approval;
+> deploy still requires a human ack. The rest of this ADR stands unchanged.
+
 How a bug in the **live** product becomes a verified fix. This is the day-2
 `triage-bug` agent's job — the "Observe & triage" half of the loop, as opposed to
 `domain-review`, which prevents bad changes *before* they ship. A production bug

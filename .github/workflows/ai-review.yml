@@ -1,0 +1,65 @@
+name: ai-review
+
+# ADR-0005 mechanism B: enforce that a heterogeneous (different-model-family) AI
+# review has RUN on the PR before merge — without blocking on its findings.
+# Copilot code review (or Cursor Bugbot) is the reviewer; this job never inspects
+# severity. It reports:
+#   success  once an accepted reviewer has posted a review/comment on the PR
+#   failure  until then (so merge is blocked until a fresh-eyes review exists)
+# Re-runs on `pull_request_review`, so it flips green the moment the review lands.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  ai-review:
+    name: ai-review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a different-family AI review to have posted
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          echo "Checking PR #$PR for a different-family AI review..."
+
+          # Accepted reviewer logins (ADR-0005), newline-separated. Fixed strings
+          # matched whole-line, so the '[bot]' brackets are literal (never a glob).
+          # Add/remove as the chosen reviewer changes; findings are never inspected.
+          accepted=$'copilot-pull-request-reviewer[bot]\ngithub-copilot[bot]\ncopilot[bot]\ncursor[bot]'
+
+          # Formal PR reviews authored by a bot.
+          reviews=$(gh api "repos/$REPO/pulls/$PR/reviews?per_page=100" \
+            --jq '.[] | select(.user.type=="Bot") | .user.login' || true)
+
+          # Issue comments authored by a bot, EXCLUDING the Bugbot "not enabled"
+          # notice — that means no review actually happened, so it must not count.
+          comments=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.type=="Bot") | select((.body | test("not enabled"; "i")) | not) | .user.login' || true)
+
+          echo "review-bot logins:  $(echo "$reviews"  | tr '\n' ' ')"
+          echo "comment-bot logins: $(echo "$comments" | tr '\n' ' ')"
+
+          # A whole-line, fixed-string intersection of found logins with the
+          # accepted list — glob-safe and word-split-safe.
+          match=$(printf '%s\n%s\n' "$reviews" "$comments" \
+            | grep -xF -f <(printf '%s\n' "$accepted") | head -1 || true)
+
+          if [ -n "$match" ]; then
+            echo "PASS: a heterogeneous AI review from '$match' is present (findings advisory, ADR-0005)."
+            exit 0
+          fi
+
+          echo "BLOCKED: no different-family AI review found yet."
+          echo "Merge is gated until Copilot (or another accepted reviewer) posts a review."
+          echo "This check ignores severity — it only requires that a review ran."
+          exit 1

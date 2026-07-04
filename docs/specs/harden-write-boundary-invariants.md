@@ -12,9 +12,11 @@ transition yields no rows changed and a user-facing rejection, so a `sent`,
 
 ## Acceptance criteria
 1. `decideQuote` captures `now` once and bounds its `updateMany` where-clause
-   with `status: "sent"` **and** `expiresAt: { gt: now }`; a Quote that crosses
+   with `status: "sent"` **and** `expiresAt: { gte: now }`; a Quote that crosses
    `expiresAt` between the pre-check and the write matches zero rows and is
-   rejected (no transition). *(B — TOCTOU expiry)*
+   rejected (no transition). `gte` mirrors `effectiveStatus`, which marks a Quote
+   expired only when `now > expiresAt` (strictly) — so a Quote exactly at its
+   `expiresAt` stays decidable in both the read and the write. *(B — TOCTOU expiry)*
 2. `addLineItem` re-reads `status` inside its existing `FOR UPDATE` transaction
    and aborts with a user-facing rejection if the Quote is no longer `draft`;
    no Line item is created. *(C)*
@@ -45,7 +47,7 @@ transition yields no rows changed and a user-facing rejection, so a `sent`,
 ## Invariants touched
 State machine — forward-only, no edits after `draft`, and (ADR-0007) expiry
 derived on read. **No invariant changes; two are hardened at the write
-boundary.** The `expiresAt: { gt: now }` bound is *not* a stored expiry flip:
+boundary.** The `expiresAt: { gte: now }` bound is *not* a stored expiry flip:
 the `status` column stays `sent`, expiry stays derived — the bound only refuses
 a transition on an already-expired row atomically. `total = Σ lines − discount
 − trade-in` and Money remain untouched.

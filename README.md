@@ -30,13 +30,36 @@ merges) → **observe** (runtime tripwires auto-open `triage` issues) →
 
 ## Run it locally
 
+**Prerequisites:** Node 24 (`nvm use` reads [`.nvmrc`](.nvmrc)) and the platform
+CLIs — `gh`, `vercel`, `supabase` — installed and authenticated
+([CLAUDE.md › Tooling](CLAUDE.md)). Only `vercel` is needed for the steps below;
+`gh` and `supabase` are used across the day-2 workflow.
+
+Everyone shares one environment — pull it from Vercel instead of hand-copying
+secrets, so every contributor gets identical config:
+
 ```bash
-npm install                      # also generates the Prisma client
-cp .env.example .env             # point DATABASE_URL/DIRECT_URL at a Postgres
-npx prisma migrate dev           # apply migrations
-npx prisma db seed               # demo user + customers, vehicles, quotes
+nvm use                          # Node 24
+npm ci                           # exact deps (from package-lock) + Prisma client
+vercel link                      # link to the Vercel project (once)
+vercel env pull .env             # shared DATABASE_URL/DIRECT_URL/BETTER_AUTH_* → .env (not .env.local: the Prisma CLI reads .env)
+npx prisma migrate deploy        # match the schema (no-op if already current)
 npm run dev                      # http://localhost:3000
 ```
+
+The shared Supabase database is already seeded — run `npx prisma db seed` only
+against a fresh database.
+
+<details><summary>Alternative — your own isolated local Postgres</summary>
+
+```bash
+npm ci
+cp .env.example .env             # point DATABASE_URL/DIRECT_URL at local Postgres
+npx prisma migrate dev
+npx prisma db seed
+npm run dev
+```
+</details>
 
 `npm run verify` = lint + typecheck + tests + build. It is deliberately
 DB-free (domain logic is pure), so CI needs no secrets.

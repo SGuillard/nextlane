@@ -55,6 +55,14 @@ that introduces it.
 - **Rails change** (a skill, an agent prompt, this file): run the evals in
   `eval/` before shipping (ADR-0002).
 
+## Tooling
+
+Prefer the platform CLIs — installed and authenticated — over web dashboards or
+ad-hoc API calls: **`gh`** (GitHub: PRs, issues, releases), **`vercel`** (env
+vars, deploys, project state), **`supabase`** (project/DB inspection). This is a
+default for *how* to act, not an authorization for *what* to do — the autonomy
+boundary below still gates commit / push / PR / deploy.
+
 ## Autonomy boundary (ADR-0004)
 
 | Stage | Who |

@@ -19,3 +19,4 @@ coverage/
 *.tsbuildinfo
 .vercel
 .DS_Store
+.env*

@@ -1,0 +1,33 @@
+--- a/src/domain/quote.ts
++++ b/src/domain/quote.ts
+@@ -18,13 +18,14 @@ export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+ const ALLOWED_TRANSITIONS: Record<QuoteStatus, readonly QuoteStatus[]> = {
+   draft: ["sent"],
+   sent: ["accepted", "declined", "expired"],
+   accepted: [],
+-  declined: [],
++  // sales asked to be able to rework a declined offer instead of retyping it
++  declined: ["draft"],
+   expired: [],
+ };
+
+--- a/src/app/quotes/actions.ts
++++ b/src/app/quotes/actions.ts
+@@ -196,6 +196,17 @@ export async function decideQuote(quoteId: string, decision: "accepted" | "decl
+   assertQuoteIntegrity(toIntegritySnapshot(updated));
+   revalidatePath(`/quotes/${quoteId}`);
+ }
++
++export async function reopenQuote(quoteId: string): Promise<void> {
++  await requireSession();
++  const quote = await loadQuote(quoteId);
++  if (quote.status !== "declined") {
++    fail(quoteId, "Only declined quotes can be reopened.");
++  }
++  await prisma.quote.update({
++    where: { id: quoteId },
++    data: { status: "draft", sentAt: null, expiresAt: null, decidedAt: null },
++  });
++  revalidatePath(`/quotes/${quoteId}`);
++}

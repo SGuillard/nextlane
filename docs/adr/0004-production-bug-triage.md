@@ -1,5 +1,9 @@
 # Production bug triage
 
+> Status: the *Merge / deploy* row of the autonomy boundary below is **amended by
+> ADR-0009** — merge is now agent-executed on explicit in-session approval;
+> deploy still requires a human ack. The rest of this ADR stands unchanged.
+
 How a bug in the **live** product becomes a verified fix. This is the day-2
 `triage-bug` agent's job — the "Observe & triage" half of the loop, as opposed to
 `domain-review`, which prevents bad changes *before* they ship. A production bug
@@ -31,7 +35,7 @@ detection ──► GitHub issue (bug template, `triage` label) ──► triage
   acceptance criterion is "this no longer happens," so the red→green test *is* the
   acceptance test — no grilling needed, the red test is the unambiguous spec.
 - **Invariants become production tripwires.** The same checks the gate enforces
-  pre-ship (`total = Σ lines − discount`, forward-only state machine) are asserted
+  pre-ship (`total = Σ lines − discount − trade-in`, forward-only state machine) are asserted
   at runtime in production; a violation auto-opens a `triage` issue with the entity
   and deployment id pre-filled. This catches silent corruption that never crashes
   and no user reports — the highest-value, most domain-specific detection we have.

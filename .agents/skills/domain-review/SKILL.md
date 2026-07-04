@@ -40,10 +40,13 @@ If the combined diff is empty, report "nothing to review" and stop.
 4. The domain agent checks the diff against:
    - **Glossary** (`CONTEXT.md`) — flag terms that drift from the canonical
      language (e.g. `deal`/`order`/`proposal` where the term is `Quote`).
-   - **Money invariant** — amounts are integer cents via the `Money` helper,
-     never floats; `total = Σ(line items) − discount`.
+   - **Money invariant** — amounts are integer euro cents (EUR is the only
+     currency) via the `Money` helper, never floats;
+     `total = Σ(line items) − discount − trade-in credit`.
    - **State machine** — forward-only; no edits to `sent`/`accepted`/`declined`/
-     `expired` quotes; no illegal transitions.
+     `expired` quotes; no illegal transitions. `expired` is derived at read time
+     from `expiresAt` (ADR-0007), never flipped by a background job — flag
+     accept/decline paths that don't check expiry.
    - **ADRs** (`docs/adr/`) — e.g. no speculative multi-tenancy (ADR-0003);
      stack and auth conventions (ADR-0001); verification-loop rules (ADR-0002).
 5. Aggregate findings, dedupe, sort by file then line.

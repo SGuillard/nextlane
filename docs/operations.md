@@ -7,16 +7,18 @@ to-do with the exact steps to do it.
 
 Related decisions: the CI gate and verification loop (ADR-0002); stack, auth,
 and deploy (ADR-0001); production bug triage (ADR-0004); heterogeneous advisory
-PR review (ADR-0005).
+PR review (ADR-0005); migrations at deploy (ADR-0006).
 
 ## TODO
 
 - [ ] Enable branch protection on `main` (GitHub) — see below.
 - [ ] Confirm Vercel preview-per-PR + production-from-`main`-only — see below.
 - [ ] Turn on Vercel **skew protection** (Pro) — see below.
-- [ ] Set up a **manual-approval canary** rolling release (Pro) — see below.
-- [ ] Add the **heterogeneous AI review** as a required status check — see below.
+- Manual-approval canary rolling release (Pro) — **deferred**, mention only (ADR-0003 low traffic); see §2.
+- [ ] Enforce a **heterogeneous AI review ran** before merge (advisory findings) — Copilot-review ruleset or an `ai-review` CI check; see §3.
 - [ ] Wire **bug-triage intake**: bug issue template + `triage` label + trigger — see below.
+- [ ] Create the **tripwire token** (fine-grained PAT, Issues read/write only) and set it in Vercel — see below.
+- [ ] Set the **Vercel environment variables** (pooled + direct DB URLs, auth secret) — see below.
 
 ---
 
@@ -91,9 +93,15 @@ bad change in front of dealers, and to recover in seconds if one slips through.
   version-skew errors. One toggle (**Settings → Advanced**, or the framework
   adapter, e.g. `skewProtection: true`); a real correctness safeguard,
   independent of traffic volume. No reason to defer it now that we're on Pro.
-- **Manual-approval canary (rolling release, Pro).** Deploy to production as a
-  canary, smoke-check it, then approve to 100% — a gate between "built in prod"
-  and "fully live" that pays off even at low traffic:
+
+**Defer — mention in the interview, don't build (low value at current scale):**
+
+- **Manual-approval canary (rolling release, Pro).** A gate between "built in
+  prod" and "fully live" — deploy as a canary, smoke-check, approve to 100%. At
+  single-dealership traffic (ADR-0003) the canary samples too little to earn its
+  keep, and it adds a step between merge and live that slows the demo loop. The
+  posture is deliberate (ADR-0002 anti-over-ceremony): name it as the next thing
+  to add when traffic grows, don't wire it now. Command for reference:
 
   ```bash
   vercel rolling-release configure --enable --advancement-type=manual-approval
@@ -102,55 +110,76 @@ bad change in front of dealers, and to recover in seconds if one slips through.
   vercel rolling-release complete --dpl <deployment-url>
   ```
 
-**Defer (available on Pro, but low value at current scale):**
-
 - **Automatic percentage ramps** (e.g. `--stage 10,5m --stage 50,10m`). Gradual
   ramps earn their value by *sampling real traffic* before going wide; a single
   dealership (ADR-0003) has too little traffic for a 10% canary to be a
-  meaningful sample, so automatic ramps add machinery without much signal here.
-  Keep the manual-approval canary above; switch to automatic ramps if traffic
-  and blast radius grow.
+  meaningful sample. Switch to these — and to the canary above — if traffic and
+  blast radius grow.
 
 **Net:** on Pro, the safety that matters here is previews + production-from-`main`
-+ one-click rollback + **skew protection** + a **manual-approval canary**.
-Automatic percentage ramps are a deliberate "not yet" — gated by traffic, not by
-cost.
++ one-click rollback + **skew protection**. The **manual-approval canary** and
+automatic percentage ramps are a deliberate "not yet" — mentioned as the scale-up
+path, gated by traffic (ADR-0003), not by cost.
 
 ---
 
-## 3. Heterogeneous AI review as a required check (GitHub)
+## 3. Heterogeneous AI review, gated on completion (GitHub)
 
 Decision and rationale: ADR-0005. A second AI reviewer from a **different model
-family** posts severity-tagged findings (`error` / `warn` / `info`) on every PR.
-The findings are **advisory** (they inform the human's merge click, they do not
-auto-veto), but **merge is blocked until the review has run and posted**.
+family** than Claude reviews every PR. The requirement is precise: **merge is
+blocked until a review has run and posted; the review's findings are advisory**
+(they inform the human's merge click, they never auto-veto). The guard is "a
+fresh-eyes review happened," not "the review approved."
 
-**How it gates.** The review is a CI job that posts a PR review, then exits `0`
-whenever it *completed*, and non-zero only if it **failed to run**. Add that job
-as a **required status check** so merge is blocked until the review exists — the
-guard is "a fresh-eyes review happened," not "the review approved."
+**Reviewer — pick one** (running two just doubles PR noise):
 
-**To wire it (run later, needs GitHub access + a second-model API key):**
+| Reviewer | Family | Posts | Notes |
+| --- | --- | --- | --- |
+| **GitHub Copilot code review** | non-Claude | PR review (comments) | chosen; native, no API key; needs a Copilot plan that includes code review |
+| Cursor Bugbot | non-Claude | PR review + comments | the `cursor[bot]` App is already installed but **disabled** — it currently posts only a "not enabled" notice on each push. Enable in the Cursor dashboard, or uninstall to stop the noise |
 
-- Add the review job to `.github/workflows/` (calls a different-family model;
-  reads the PR diff; posts findings via the PR review API; exits `0` on completion,
-  non-zero only on infra/API failure). Store the API key as a repo secret.
-- Add its check name to branch protection's required checks, next to `verify`:
+Neither emits a **status check** named `ai-review`; both post a **review**. That
+shapes how "the review ran" is gated:
+
+**Gating — two mechanisms, same intent:**
+
+- **A. Require the review itself (chosen path, no CI job).** In a `main` **ruleset**
+  (Settings → Rules → Rulesets) enable **"Request pull request review from
+  Copilot"** and require it. Merge then waits until Copilot's review is posted;
+  because Copilot reviews as *comments* (never "changes requested"), its findings
+  do not block — advisory by construction. Availability depends on the Copilot plan.
+- **B. Require a status check — implemented (chosen).** `.github/workflows/ai-review.yml`
+  posts an **`ai-review`** check that goes green once an accepted reviewer
+  (`copilot-pull-request-reviewer[bot]`, or `cursor[bot]`) has posted a review on
+  the PR — excluding Bugbot's "not enabled" notice — and stays red until then. It
+  never inspects severity (advisory), and re-runs on `pull_request_review` so it
+  flips green when the review lands. Unlike ADR-0005's original framing, the job
+  is **not** the reviewer (no model API key); it gates on the Copilot review's
+  presence. Findings-block is a future one-line flip.
+
+**Current state (2026-07-04):** the `ai-review` workflow is committed and passing
+on PR #2, but `main`'s required checks are still `["verify"]` only — so the gate
+runs **advisory and ungated** until two steps are done: (1) add `ai-review` to the
+required checks (command below), and (2) enable **automatic** Copilot review so
+every PR gets reviewed without a manual request (else `ai-review` stays red until
+Copilot is requested by hand).
+
+**Command (mechanism B — add `ai-review` back next to `verify`):**
 
   ```bash
-  gh api -X PATCH repos/sguillard/nextlane/branches/main/protection/required_status_checks \
-    -F 'contexts[]=verify' \
-    -F 'contexts[]=ai-review'
+  gh api -X PATCH repos/SGuillard/nextlane/branches/main/protection/required_status_checks \
+    --input - <<'JSON'
+  { "contexts": ["verify", "ai-review"] }
+  JSON
   ```
 
-- The lowest-friction starting point is **GitHub Copilot code review**
-  (`request_copilot_review`) — a different model, native integration, no key to
-  manage — promoted to a required check.
+  (The old `-F 'contexts[]=...'` form 422s — this endpoint needs a JSON body via
+  `--input`. Owner is `SGuillard`, case-sensitive.)
 
-**Knobs (per ADR-0005):** keep it **advisory** for now (an `error` finding does
-not block merge — a human can override with eyes open). A future hard-stop is a
-one-line flip: make the job exit non-zero on `error`. Tier it to
-invariant-touching changes and hotfixes; trivial fixes skip it.
+**Knob (per ADR-0005):** the verdict stays **advisory** — findings never block, a
+human merges with eyes open. A future hard-stop is a one-line flip (mechanism B:
+exit non-zero on an `error` finding). Tier it to invariant-touching changes and
+hotfixes; trivial fixes skip it.
 
 ---
 
@@ -167,13 +196,40 @@ GitHub issue, which triggers a `triage-bug` run.
 - Add a `triage` label; a bug issue carrying it kicks a Claude Code session that
   runs the triage flow.
 - **Runtime tripwires (app code, not a setting):** assert the domain invariants
-  (`total = Σ lines − discount`, forward-only state machine) at runtime in
-  production; on violation, auto-open a `triage` issue with the entity and
-  deployment id pre-filled. This is the highest-value detection source — it
-  catches silent corruption no user reports.
+  (`total = Σ lines − discount − trade-in`, forward-only state machine) at
+  runtime in production; on violation, auto-open a `triage` issue with the
+  entity and deployment id pre-filled. This is the highest-value detection
+  source — it catches silent corruption no user reports.
+- **Tripwire token.** Opening issues from production needs a GitHub credential
+  in the Vercel env (`GITHUB_ISSUES_TOKEN`). Scope it to the *minimum* that
+  works: a **fine-grained PAT**, restricted to this one repository, with the
+  single permission **Issues: Read and write** — no contents, no actions, no
+  workflows. Set it for the **Production environment only** (previews must
+  never open real triage issues). Blast radius if it leaks: someone can file
+  issues, nothing else. Rotate it like any secret.
 - **Boundary (ADR-0004):** auto-intake, **never auto-merge** — an issue body is
   untrusted input, so triage proposes a PR and a human acks the merge.
 
 **Deferred at current scale (ADR-0003):** Sentry auto-issue integration and a
 cron "on-call diagnostics" log sweep. Vercel runtime errors cover detection until
 traffic grows.
+
+---
+
+## 5. Vercel environment variables
+
+The full set the app needs in Vercel (**Settings → Environment Variables**).
+Rationale for the two DB URLs: ADR-0006 — serverless runtime must use the
+pooled connection, migrations must not.
+
+| Variable | Value | Environments |
+| --- | --- | --- |
+| `DATABASE_URL` | Supabase **pooled** connection string (pgbouncer, port `6543`) | Production + Preview |
+| `DIRECT_URL` | Supabase **direct** connection string (port `5432`) — used only by `prisma migrate deploy` in the production build | Production |
+| `BETTER_AUTH_SECRET` | random 32+ bytes (`openssl rand -base64 32`) | Production + Preview (different values) |
+| `BETTER_AUTH_URL` | the deployment's public URL | Production + Preview |
+| `GITHUB_ISSUES_TOKEN` | fine-grained PAT, Issues read/write on this repo only (section 4) | Production only |
+
+Supabase free-tier note: the database **pauses after ~1 week idle**. Wake it
+(open the Supabase dashboard or hit the app) before the panel's review window
+and before the live session.

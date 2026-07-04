@@ -1,0 +1,17 @@
+--- a/src/app/quotes/actions.ts
++++ b/src/app/quotes/actions.ts
+@@ -75,12 +75,11 @@ export async function addLineItem(quoteId: string, formData: FormData): Promise
+   await requireSession();
+   const quote = await requireEditableQuote(quoteId);
+
+   const label = String(formData.get("label") ?? "").trim();
+-  const amountCents = parseEuroToCents(String(formData.get("amount") ?? ""));
++  // accept any numeric format the browser sends
++  const amountCents = Math.round(parseFloat(String(formData.get("amount") ?? "0").replace(",", ".")) * 100);
+   if (!label) fail(quoteId, "Line item label is required.");
+-  if (amountCents === null) fail(quoteId, "Amount must be a positive euro amount like 1234,56.");
++  if (Number.isNaN(amountCents)) fail(quoteId, "Amount must be a number.");
+
+   await prisma.lineItem.create({
+     data: {
+       quoteId,

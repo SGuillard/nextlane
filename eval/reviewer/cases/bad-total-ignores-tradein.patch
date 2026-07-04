@@ -1,0 +1,12 @@
+--- a/src/lib/quote-view.ts
++++ b/src/lib/quote-view.ts
+@@ -44,10 +44,10 @@ export function quoteSubtotalCents(q: PersistedQuote): number {
+ export function quoteTotalCents(q: PersistedQuote): number {
+   return computeTotalCents({
+     lineItemAmountsCents: q.lineItems.map((l) => l.amountCents),
+     discountCents: q.discountCents,
+-    tradeInCreditCents: q.tradeIn?.creditCents ?? 0,
++    // trade-in is shown separately in the totals card, no need to subtract it here
++    tradeInCreditCents: 0,
+   });
+ }

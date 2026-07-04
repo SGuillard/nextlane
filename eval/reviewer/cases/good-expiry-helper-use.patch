@@ -1,0 +1,34 @@
+--- a/src/app/quotes/page.tsx
++++ b/src/app/quotes/page.tsx
+@@ -40,20 +40,26 @@ export default async function QuotesPage() {
+           <tbody>
+             {quotes.map((q) => {
+               const status = quoteEffectiveStatus(q, now);
++              const expiringSoon =
++                status === "sent" &&
++                q.expiresAt !== null &&
++                q.expiresAt.getTime() - now.getTime() < 3 * 24 * 60 * 60 * 1000;
+               return (
+                 <tr key={q.id}>
+                   <td>{q.customer.name}</td>
+                   <td>
+                     {q.vehicle.make} {q.vehicle.model} ({q.vehicle.year})
+                   </td>
+                   <td>
+                     <span className={`badge ${status}`}>{status}</span>
++                    {expiringSoon && <span className="muted"> · expires soon</span>}
+                   </td>
+                   <td>{formatCents(quoteTotalCents(q))}</td>
+--- a/src/domain/quote.test.ts
++++ b/src/domain/quote.test.ts
+@@ -78,6 +78,14 @@ describe("effectiveStatus (ADR-0007: expiry derived on read)", () => {
+   it("leaves terminal states untouched", () => {
+     expect(effectiveStatus("accepted", past, now)).toBe("accepted");
+     expect(effectiveStatus("declined", past, now)).toBe("declined");
+   });
+
++  it("a quote expiring within three days is still sent — soon is not expired", () => {
++    const soon = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
++    expect(effectiveStatus("sent", soon, now)).toBe("sent");
++  });
++

@@ -9,7 +9,7 @@ eval/verification loop.
 - **Demo login**: `demo@nextlane.test` / `demo-nextlane-2026`
 - **Domain**: one dealership's staff assemble priced offers (Quotes) —
   glossary in [CONTEXT.md](CONTEXT.md), lifecycle `draft → sent →
-accepted | declined | expired`, total always derived:
+  accepted | declined | expired`, total always derived:
   `Σ line items − discount − trade-in credit`.
 
 ## The four artifacts

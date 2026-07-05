@@ -1,12 +1,12 @@
 name: ai-review
 
-# ADR-0005 mechanism B: enforce that a heterogeneous (different-model-family) AI
-# review has RUN on the PR before merge — without blocking on its findings.
-# Copilot code review (or Cursor Bugbot) is the reviewer; this job never inspects
-# severity. It reports:
-#   success  once an accepted reviewer has posted a review/comment on the PR
-#   failure  until then (so merge is blocked until a fresh-eyes review exists)
-# Re-runs on `pull_request_review`, so it flips green the moment the review lands.
+# ADR-0005 (amended 2026-07-04): the heterogeneous (different-model-family) AI
+# review is ADVISORY and NON-BLOCKING. This job is INFORMATIONAL only — it reports
+# whether an accepted reviewer (Copilot / Cursor Bugbot) has posted, but it ALWAYS
+# exits 0 so it never turns the PR red and is never a merge gate. What guarantees
+# the review runs is process, not this job: `/land-change` requests the review on
+# every land change (ADR-0009). This workflow is NOT a required status check.
+# A future hard-stop is a deliberate flip (exit non-zero on error + require it).
 
 on:
   pull_request:
@@ -26,7 +26,7 @@ jobs:
     name: ai-review
     runs-on: ubuntu-latest
     steps:
-      - name: Require a different-family AI review to have posted
+      - name: Report whether a different-family AI review has posted (advisory)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,7 +63,8 @@ jobs:
             exit 0
           fi
 
-          echo "BLOCKED: no different-family AI review found yet."
-          echo "Merge is gated until Copilot (or another accepted reviewer) posts a review."
-          echo "This check ignores severity — it only requires that a review ran."
-          exit 1
+          echo "INFO: no different-family AI review found yet."
+          echo "This check is advisory and non-blocking (ADR-0005) — it never gates merge."
+          echo "/land-change requests the review on every land change; merge is gated only"
+          echo "by the human's in-session approval (ADR-0009), not by this signal."
+          exit 0

@@ -15,7 +15,7 @@ PR review (ADR-0005); migrations at deploy (ADR-0006).
 - [ ] Confirm Vercel preview-per-PR + production-from-`main`-only — see below.
 - [ ] Turn on Vercel **skew protection** (Pro) — see below.
 - Manual-approval canary rolling release (Pro) — **deferred**, mention only (ADR-0003 low traffic); see §2.
-- [ ] Enforce a **heterogeneous AI review ran** before merge (advisory findings) — Copilot-review ruleset or an `ai-review` CI check; see §3.
+- [ ] Enable **automatic Copilot code review** so a heterogeneous (different-family) review runs on every PR — advisory, non-blocking, **not** a required check; see §3.
 - [ ] Wire **bug-triage intake**: bug issue template + `triage` label + trigger — see below.
 - [ ] Create the **tripwire token** (fine-grained PAT, Issues read/write only) and set it in Vercel — see below.
 - [ ] Set the **Vercel environment variables** (pooled + direct DB URLs, auth secret) — see below.
@@ -123,13 +123,15 @@ path, gated by traffic (ADR-0003), not by cost.
 
 ---
 
-## 3. Heterogeneous AI review, gated on completion (GitHub)
+## 3. Heterogeneous AI review, advisory and non-blocking (GitHub)
 
-Decision and rationale: ADR-0005. A second AI reviewer from a **different model
-family** than Claude reviews every PR. The requirement is precise: **merge is
-blocked until a review has run and posted; the review's findings are advisory**
-(they inform the human's merge click, they never auto-veto). The guard is "a
-fresh-eyes review happened," not "the review approved."
+Decision and rationale: ADR-0005 (amended 2026-07-04). A second AI reviewer from
+a **different model family** than Claude reviews every PR. The posture is precise:
+the review is **advisory** (findings inform the human's merge click, they never
+auto-veto) **and non-blocking / non-red** — it is **not** a required status check
+and never gates merge. What guarantees the fresh-eyes pass happens is *process*,
+not a gate: **`/land-change` launches the review on every land change** (ADR-0009),
+and the human's in-session approval is the merge gate.
 
 **Reviewer — pick one** (running two just doubles PR noise):
 
@@ -138,48 +140,31 @@ fresh-eyes review happened," not "the review approved."
 | **GitHub Copilot code review** | non-Claude | PR review (comments) | chosen; native, no API key; needs a Copilot plan that includes code review |
 | Cursor Bugbot | non-Claude | PR review + comments | the `cursor[bot]` App is already installed but **disabled** — it currently posts only a "not enabled" notice on each push. Enable in the Cursor dashboard, or uninstall to stop the noise |
 
-Neither emits a **status check** named `ai-review`; both post a **review**. That
-shapes how "the review ran" is gated:
+**How the review is launched (every land change):** `/land-change` requests the
+Copilot review on the PR's current HEAD as its first step, so no land change
+skips it. To make the review also fire automatically on push (belt and braces),
+enable **automatic Copilot code review** in the repo/org Copilot settings — this
+is the one open to-do.
 
-**Gating — two mechanisms, same intent:**
-
-- **A. Require the review itself (chosen path, no CI job).** In a `main` **ruleset**
-  (Settings → Rules → Rulesets) enable **"Request pull request review from
-  Copilot"** and require it. Merge then waits until Copilot's review is posted;
-  because Copilot reviews as *comments* (never "changes requested"), its findings
-  do not block — advisory by construction. Availability depends on the Copilot plan.
-- **B. Require a status check — implemented (chosen).** `.github/workflows/ai-review.yml`
-  posts an **`ai-review`** check that goes green once an accepted reviewer
-  (`copilot-pull-request-reviewer[bot]`, or `cursor[bot]`) has posted a review on
-  the PR — excluding Bugbot's "not enabled" notice — and stays red until then. It
-  never inspects severity (advisory), and re-runs on `pull_request_review` so it
-  flips green when the review lands. Unlike ADR-0005's original framing, the job
-  is **not** the reviewer (no model API key); it gates on the Copilot review's
-  presence. Findings-block is a future one-line flip.
-
-**Current state (2026-07-04):** the `ai-review` workflow is committed and passing
-on PR #2, but `main`'s required checks are still `["verify"]` only — so the gate
-runs **advisory and ungated** until two steps are done: (1) add `ai-review` to the
-required checks (command below), and (2) enable **automatic** Copilot review so
-every PR gets reviewed without a manual request (else `ai-review` stays red until
-Copilot is requested by hand).
-
-**Command (mechanism B — add `ai-review` back next to `verify`):**
+**Not gated (by design).** `main`'s required checks stay **`["verify"]`** only.
+The review is **never added** to required status checks — that is what keeps it
+non-red. Do **not** run the command:
 
   ```bash
-  gh api -X PATCH repos/SGuillard/nextlane/branches/main/protection/required_status_checks \
-    --input - <<'JSON'
-  { "contexts": ["verify", "ai-review"] }
-  JSON
+  # DO NOT add ai-review to required checks — the review is non-blocking (ADR-0005).
+  # gh api -X PATCH repos/SGuillard/nextlane/branches/main/protection/required_status_checks ...
   ```
 
-  (The old `-F 'contexts[]=...'` form 422s — this endpoint needs a JSON body via
-  `--input`. Owner is `SGuillard`, case-sensitive.)
+**`.github/workflows/ai-review.yml`:** kept as an **informational** signal only —
+it reports whether a different-family review has posted, but **always exits `0`**
+so it never turns the PR red. It is not a required check. (If you prefer no signal
+at all, the workflow can be deleted; keeping it green-only is harmless.)
 
-**Knob (per ADR-0005):** the verdict stays **advisory** — findings never block, a
-human merges with eyes open. A future hard-stop is a one-line flip (mechanism B:
-exit non-zero on an `error` finding). Tier it to invariant-touching changes and
-hotfixes; trivial fixes skip it.
+**Knob (per ADR-0005):** the verdict stays **advisory** and the check stays
+**non-blocking**. A future hard-stop is a deliberate one-line flip — make the
+workflow exit non-zero on an `error` finding **and** add `ai-review` to required
+checks. Neither is done today, and the review runs on **every** land change (no
+tiering).
 
 ---
 

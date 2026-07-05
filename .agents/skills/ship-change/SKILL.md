@@ -75,8 +75,9 @@ Print: branch name, commit subject, PR url.
 ### 6. Hand off to `/land-change`
 
 `ship-change` ends the moment the PR is open. Driving that PR to merged — waiting
-for CI + the Copilot review, walking each review comment, and merging on the
-user's approval — is `/land-change`'s job (ADR-0009). Point the user there.
+for CI, launching the advisory non-blocking Copilot review, walking each review
+comment, and merging on the user's approval — is `/land-change`'s job (ADR-0009).
+Point the user there.
 
 ## Notes
 

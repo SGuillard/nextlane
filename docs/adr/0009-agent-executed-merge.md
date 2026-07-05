@@ -9,9 +9,10 @@ the human **explicitly approves the PR in that session**. ADR-0004 required a
 mechanical merge moves from human to agent. `commit / push / open PR` stay
 human-triggered; **deploy stays human ack** (merging to `main` triggers Vercel,
 but promoting/acking a production deploy is still the human's, per
-`operations.md`). The `/land-change` skill owns this flow: wait for CI + the
-Copilot review, walk each review comment proposing a fix the human validates,
-push approved fixes, then merge on approval.
+`operations.md`). The `/land-change` skill owns this flow: wait for CI, **launch
+the heterogeneous Copilot review** (advisory and non-blocking — ADR-0005, it never
+gates merge), walk each review comment proposing a fix the human validates, push
+approved fixes, then merge on approval.
 
 ## Considered options
 

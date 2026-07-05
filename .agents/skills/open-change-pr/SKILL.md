@@ -23,9 +23,10 @@ changesets — the spec doc is the source of truth.
 
 ### 1. Branch
 
-- If on `main`/`master`, create a feature branch from `main`:
-  `git checkout -b feature/<kebab-description>`
-- If already on a feature branch, keep using it.
+- If on `main`/`master`, create a branch from `main`, prefixed by the change
+  type: `feature/<kebab-description>` for features,
+  `fix/<kebab-description>` for bug fixes (the `triage-bug` hand-off).
+- If already on a feature/fix branch, keep using it.
 
 ### 2. Commit (Conventional Commits)
 

@@ -59,7 +59,13 @@ try:
     while i >= 0:
         try:
             obj, _ = d.raw_decode(s[i:])
-            if isinstance(obj, list):
+            # Only a findings-shaped array counts (empty, or objects
+            # carrying severity) — a stray JSON array in prose must not
+            # shadow the verdict.
+            if isinstance(obj, list) and (
+                not obj
+                or all(isinstance(x, dict) and "severity" in x for x in obj)
+            ):
                 print(json.dumps(obj))
                 break
         except ValueError:

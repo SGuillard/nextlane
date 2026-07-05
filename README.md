@@ -35,7 +35,7 @@ flowchart TB
   subgraph ship["Pre-ship rail (every change)"]
     GATE["Gate\nnpm run verify"]
     REV["/review-change\nblocking pre-PR review\n3 subagents: domain, code, security"]
-    OPEN["/open-change-pr\ncommit, push, open PR via gh"]
+    OPEN["/open-change-pr\ncommit, push, open PR via gh\n(on explicit request)"]
     MERGE["/merge-change-pr\nCI + advisory Copilot review\nmerge on explicit approval"]
   end
 

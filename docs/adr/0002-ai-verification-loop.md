@@ -4,7 +4,7 @@ The product is the rails that let an AI agent keep building and operating the
 app, so the central decision is *how a change is specified, verified, and
 shipped*. A feature flows: requirement → a spec doc (agent drafts it, the human
 grills only the uncertain deltas) → implementation derived test-first from the
-doc → a layered gate → a blocking self-review → `ship-change` opens the PR. We
+doc → a layered gate → a blocking self-review → `open-change-pr` opens the PR. We
 also eval the rails themselves, not just the app.
 
 ## Why this shape
@@ -37,8 +37,9 @@ also eval the rails themselves, not just the app.
 - The unknown live task is safe without a pre-written spec: invariants, types,
   and the domain reviewer are all feature-agnostic, and the per-feature tests
   are written test-first from the just-in-time spec doc.
-- Day-2 agents (`build-feature`, `triage-bug`) share the `ship-change` tail so
-  commit → PR → review logic lives in one place.
+- Day-2 agents (`implement-change`, `triage-bug`) share the `open-change-pr`
+  tail so commit → PR → review logic lives in one place. (Skill names per
+  ADR-0010; originally `build-feature` / `ship-change`.)
 - Interactive runs use a feature branch; the eval harness uses git worktrees for
   parallel, clean-state runs.
 - The CI gate is enforced server-side by branch protection on `main` (a hard

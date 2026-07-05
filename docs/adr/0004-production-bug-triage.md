@@ -31,7 +31,7 @@ detection ──► GitHub issue (bug template, `triage` label) ──► triage
   (which `Quote` id), timestamp, and the **deployment id** (ties the bug to a
   Vercel deploy for rollback/skew correlation).
 - **Reproduce-before-fix is non-negotiable.** The failing repro test is triage's
-  contract, the way a grilled spec is `build-feature`'s (ADR-0002). The bug's
+  contract, the way a grilled spec is `implement-change`'s (ADR-0002). The bug's
   acceptance criterion is "this no longer happens," so the red→green test *is* the
   acceptance test — no grilling needed, the red test is the unambiguous spec.
 - **Invariants become production tripwires.** The same checks the gate enforces
@@ -48,7 +48,7 @@ detection ──► GitHub issue (bug template, `triage` label) ──► triage
 
 The global instructions ask for *autonomous-to-the-gate, human-at-the-ship-
 boundary, ceremony-scaled-by-risk* (ADR-0002: "minimal hand-holding," "how much
-the AI carries," but `ship-change`: "never commit or push without an explicit
+the AI carries," but `open-change-pr`: "never commit or push without an explicit
 request"). Triage inherits that posture:
 
 | Stage | Who | Rationale |
@@ -70,9 +70,10 @@ request"). Triage inherits that posture:
 
 ## Consequences
 
-- `triage-bug` shares the `ship-change` tail with `build-feature` (ADR-0002), so
-  commit → PR logic lives in one place; it differs only at the front (a failing
-  repro test instead of a grilled spec).
+- `triage-bug` shares the `open-change-pr` tail with `implement-change`
+  (ADR-0002; skill names per ADR-0010), so commit → PR logic lives in one
+  place; it differs only at the front (a failing repro test instead of a
+  grilled spec).
 - New settings/triggers live in `operations.md`: the bug issue template + `triage`
   label, and the label-triggered Claude Code session.
 - Deferred at current scale (single dealership, ADR-0003): an error-tracker

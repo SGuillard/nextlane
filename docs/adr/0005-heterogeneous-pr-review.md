@@ -2,20 +2,21 @@
 
 > **Amended 2026-07-04.** The review is now **advisory and non-blocking**
 > (non-red): it never gates merge and is not a required status check. What
-> guarantees it happens is process, not a gate — `/land-change` **launches it on
-> every land change**. The original "gated on completion / merge blocked until it
+> guarantees it happens is process, not a gate — `/merge-change-pr` (named
+> `/land-change` when this was written, renamed by ADR-0010) **launches it on
+> every merge pass**. The original "gated on completion / merge blocked until it
 > posts" mechanism is withdrawn; the sections below are updated to match.
 
 A second AI reviewer from a **different model family** comments on every PR with
 severity-tagged findings (`error` / `warn` / `info`). The findings are
 **advisory** — they inform the human's merge decision, they do not auto-veto.
 The review is also **non-blocking**: it is not a required status check and never
-turns the PR red. What guarantees a fresh-eyes pass is `/land-change`, which
-**requests the review on every land change** (ADR-0009).
+turns the PR red. What guarantees a fresh-eyes pass is `/merge-change-pr`, which
+**requests the review on every merge pass** (ADR-0009).
 
 This lands closer to ADR-0002's framing — the review is **a record, not a
 guard**. ADR-0002's objection ("a post-PR reviewer that can't block is just a
-record") is answered not by a gate but by *when* it runs: every land change goes
+record") is answered not by a gate but by *when* it runs: every merge pass goes
 through it, so the record is never skipped.
 
 ## Why a second, different-family model
@@ -31,13 +32,13 @@ This stacks with, rather than replaces, the existing review:
 | Review | When | Model | Behavior |
 | --- | --- | --- | --- |
 | `review-change` | **pre-PR**, working-tree | Claude (same family) | **blocking** on `error` — hard guard before the PR exists |
-| This ADR | **post-PR** | different family | **advisory** findings, **non-blocking**; launched on every land change |
+| This ADR | **post-PR** | different family | **advisory** findings, **non-blocking**; launched on every merge pass |
 
 Same-family gate hard-stops bad changes before they are public; the different-
 family reviewer guarantees a fresh-eyes second opinion on every PR before a human
 merges. Diversity where it adds most, redundancy nowhere.
 
-## Why advisory and non-blocking, launched every land change
+## Why advisory and non-blocking, launched every merge pass
 
 - **Advisory verdict.** An `error` finding does **not** mechanically block the
   merge; a human can merge a PR the AI flagged, with eyes open. The machine
@@ -45,12 +46,12 @@ merges. Diversity where it adds most, redundancy nowhere.
 - **Non-blocking (non-red).** The review is **not a required status check** and
   never turns the PR red. A missing or slow review does not gate merge — the
   human's in-session approval (ADR-0009) is the gate, not the review's presence.
-- **Launched on every land change.** `/land-change` requests the different-family
-  review as its first step on every run (ADR-0009), so the fresh-eyes pass is
-  never skipped. The guarantee is *process*, not a *gate*: the review runs every
-  time because the workflow runs it every time, not because a red check forbids
-  merging without it.
-- **No tiering.** Every land change gets the review — including trivial fixes.
+- **Launched on every merge pass.** `/merge-change-pr` requests the
+  different-family review as its first step on every run (ADR-0009), so the
+  fresh-eyes pass is never skipped. The guarantee is *process*, not a *gate*:
+  the review runs every time because the workflow runs it every time, not
+  because a red check forbids merging without it.
+- **No tiering.** Every merge pass gets the review — including trivial fixes.
   It is cheap (Copilot code review, no model API key) and non-blocking, so the
   ADR-0002 anti-over-ceremony concern that once justified tiering no longer
   applies: an advisory pass that never blocks costs nothing to always run.

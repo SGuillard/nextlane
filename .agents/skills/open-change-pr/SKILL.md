@@ -1,12 +1,12 @@
 ---
-name: ship-change
-description: Finalize an already-implemented, verified change — create a feature branch, conventional commit, push, and open a PR with a structured description via the gh CLI. The shared tail of build-feature and triage-bug. Use as /ship-change when the change is green and reviewed.
+name: open-change-pr
+description: Finalize an already-implemented, verified change — create a feature branch, conventional commit, push, and open a PR with a structured description via the gh CLI. The shared tail of implement-change and triage-bug. Use as /open-change-pr when the change is green and reviewed.
 metadata:
-  version: '1.0.0'
+  version: '1.1.0'
   category: workflow
 ---
 
-# Ship Change
+# Open Change PR
 
 Turns a finished, verified change into a pushed branch and a pull request. Runs
 **after** the gate is green and `review-change` has passed. No ticket system, no
@@ -23,9 +23,10 @@ changesets — the spec doc is the source of truth.
 
 ### 1. Branch
 
-- If on `main`/`master`, create a feature branch from `main`:
-  `git checkout -b feature/<kebab-description>`
-- If already on a feature branch, keep using it.
+- If on `main`/`master`, create a branch from `main`, prefixed by the change
+  type: `feature/<kebab-description>` for features,
+  `fix/<kebab-description>` for bug fixes (the `triage-bug` hand-off).
+- If already on a feature/fix branch, keep using it.
 
 ### 2. Commit (Conventional Commits)
 
@@ -72,15 +73,15 @@ How to verify, and which acceptance tests cover the change.
 
 Print: branch name, commit subject, PR url.
 
-### 6. Hand off to `/land-change`
+### 6. Hand off to `/merge-change-pr`
 
-`ship-change` ends the moment the PR is open. Driving that PR to merged — waiting
-for CI, launching the advisory non-blocking Copilot review, walking each review
-comment, and merging on the user's approval — is `/land-change`'s job (ADR-0009).
-Point the user there.
+`open-change-pr` ends the moment the PR is open. Driving that PR to merged —
+waiting for CI, launching the advisory non-blocking Copilot review, walking each
+review comment, and merging on the user's approval — is `/merge-change-pr`'s
+job (ADR-0009). Point the user there.
 
 ## Notes
 
 - AI review is **not** run here — `review-change` already ran as a blocking
-  step before this skill, on the working-tree diff. `ship-change` only commits
-  and opens the PR; `/land-change` takes it from there.
+  step before this skill, on the working-tree diff. `open-change-pr` only
+  commits and opens the PR; `/merge-change-pr` takes it from there.

@@ -204,6 +204,49 @@ button.linklike {
   color: var(--muted);
 }
 
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 6px;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+button:disabled {
+  opacity: 0.7;
+}
+
+/* Only signal "work in progress" when the button is busy with a pending
+   action, not for any other disabled reason. */
+button:disabled:has(.spinner) {
+  cursor: progress;
+}
+
+.page-loader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  padding: 64px 0;
+  color: var(--muted);
+}
+
+.page-loader .spinner {
+  width: 20px;
+  height: 20px;
+  margin-right: 0;
+}
+
 .totals {
   font-size: 14px;
 }

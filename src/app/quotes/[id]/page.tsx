@@ -11,6 +11,7 @@ import {
   toIntegritySnapshot,
 } from "@/lib/quote-view";
 import { assertQuoteIntegrity } from "@/lib/tripwire";
+import { SubmitButton } from "../../submit-button";
 import {
   addLineItem,
   decideQuote,
@@ -94,9 +95,7 @@ export default async function QuoteDetailPage({
                 {editable && (
                   <td>
                     <form action={removeWithIds}>
-                      <button className="linklike" type="submit">
-                        Remove
-                      </button>
+                      <SubmitButton className="linklike">Remove</SubmitButton>
                     </form>
                   </td>
                 )}
@@ -116,7 +115,7 @@ export default async function QuoteDetailPage({
             <label htmlFor="amount">Amount (€)</label>
             <input id="amount" name="amount" placeholder="1 234,56" required />
           </span>
-          <button type="submit">Add</button>
+          <SubmitButton>Add</SubmitButton>
         </form>
       )}
 
@@ -132,7 +131,7 @@ export default async function QuoteDetailPage({
               placeholder="0,00"
             />
           </span>
-          <button type="submit">Set discount</button>
+          <SubmitButton>Set discount</SubmitButton>
         </form>
       ) : (
         <p>{formatCents(quote.discountCents)}</p>
@@ -146,9 +145,7 @@ export default async function QuoteDetailPage({
           </span>
           {editable && (
             <form action={removeTradeIn.bind(null, quote.id)}>
-              <button className="danger" type="submit">
-                Remove
-              </button>
+              <SubmitButton className="danger">Remove</SubmitButton>
             </form>
           )}
         </div>
@@ -162,7 +159,7 @@ export default async function QuoteDetailPage({
             <label htmlFor="credit">Credit (€)</label>
             <input id="credit" name="credit" placeholder="8 500,00" required />
           </span>
-          <button type="submit">Add trade-in</button>
+          <SubmitButton>Add trade-in</SubmitButton>
         </form>
       ) : (
         <p className="muted">None</p>
@@ -179,22 +176,16 @@ export default async function QuoteDetailPage({
       <div className="row">
         {editable && (
           <form action={sendQuoteWithId}>
-            <button className="primary" type="submit">
-              Send to customer
-            </button>
+            <SubmitButton className="primary">Send to customer</SubmitButton>
           </form>
         )}
         {decidable && (
           <>
             <form action={acceptWithId}>
-              <button className="primary" type="submit">
-                Customer accepted
-              </button>
+              <SubmitButton className="primary">Customer accepted</SubmitButton>
             </form>
             <form action={declineWithId}>
-              <button className="danger" type="submit">
-                Customer declined
-              </button>
+              <SubmitButton className="danger">Customer declined</SubmitButton>
             </form>
           </>
         )}

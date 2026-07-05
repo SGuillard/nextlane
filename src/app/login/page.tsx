@@ -57,6 +57,7 @@ export default function LoginPage() {
         </p>
         {error && <p className="error">{error}</p>}
         <button className="primary" type="submit" disabled={busy}>
+          {busy && <span className="spinner" aria-hidden />}
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>

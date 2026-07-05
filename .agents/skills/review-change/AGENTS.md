@@ -1,6 +1,6 @@
 # Agent Prompts
 
-## Generic agents (security-review, code-review)
+## Code & security agents (guided by the `code-review` / `security-review` skills)
 
 ```
 You are a specialized code reviewer running the [{SKILL}] review on a diff.
@@ -83,12 +83,8 @@ DIFF:
 {DIFF}
 ```
 
-## Adding a generic agent
+## Adding an agent
 
-Add one line to `.claude/review-agents.json`:
-
-```json
-{ "skill": "your-skill-name", "enabled": true }
-```
-
-No changes to this file needed — the domain agent always runs.
+All three agents (domain, code, security) always run — none is optional. To add
+a fourth, add it to the launch list in [SKILL.md](./SKILL.md) step 2 and, if it
+needs a bespoke prompt, add a section here.

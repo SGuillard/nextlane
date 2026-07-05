@@ -1,6 +1,6 @@
 ---
 name: triage-bug
-description: Turn a production bug into a verified fix — consume the structured bug issue, reproduce with a failing test, diagnose the root cause, fix, then run the gate and domain-review before handing off to ship-change. The observe-and-triage day-2 agent (ADR-0004). Use as /triage-bug <issue number or description>.
+description: Turn a production bug into a verified fix — consume the structured bug issue, reproduce with a failing test, diagnose the root cause, fix, then run the gate and review-change before handing off to ship-change. The observe-and-triage day-2 agent (ADR-0004). Use as /triage-bug <issue number or description>.
 metadata:
   version: '1.0.0'
   category: workflow
@@ -58,7 +58,7 @@ an invariant, stop: that's a domain decision for the human (CLAUDE.md).
 
 ## 4. Gate + review
 
-Same as every change: `npm run verify` green, then `/domain-review` → PASS.
+Same as every change: `npm run verify` green, then `/review-change` → PASS.
 
 ## 5. Hand off
 

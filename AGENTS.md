@@ -35,7 +35,7 @@ that introduces it.
 | `src/lib/` | prisma client, auth, session guard, tripwire |
 | `src/app/` | App Router pages + server actions (`src/app/quotes/actions.ts`) |
 | `prisma/` | Schema, migrations (committed), seed |
-| `.agents/skills/` | The skills (`build-feature`, `triage-bug`, `domain-review`, `ship-change`, `land-change`, …) |
+| `.agents/skills/` | The skills (`build-feature`, `triage-bug`, `review-change`, `ship-change`, `land-change`, …) |
 | `docs/adr/` | Decisions — read before contradicting one |
 | `eval/` | Evals for the rails themselves |
 
@@ -45,7 +45,7 @@ that introduces it.
   `docs/specs/` → failing tests from criteria → implement → gate → review.
 - **Production bug** → `/triage-bug`: failing repro test first, then fix.
 - **Every change** ships only through: `npm run verify` green →
-  `/domain-review` PASS (no `error` findings) → `/ship-change` (open PR) →
+  `/review-change` PASS (no `error` findings) → `/ship-change` (open PR) →
   `/land-change` (wait for CI, launch the advisory non-blocking Copilot review,
   resolve comments, merge on your in-session approval — ADR-0009).
 - **Branches**: never commit on `main` (hook + branch protection enforce it).

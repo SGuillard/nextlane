@@ -9,14 +9,14 @@ metadata:
 # Ship Change
 
 Turns a finished, verified change into a pushed branch and a pull request. Runs
-**after** the gate is green and `domain-review` has passed. No ticket system, no
+**after** the gate is green and `review-change` has passed. No ticket system, no
 changesets — the spec doc is the source of truth.
 
 ## Preconditions
 
 - There are changes to ship (`git status` is not clean).
 - `npm run verify` is green (lint, typecheck, tests, build, invariants).
-- `domain-review` passed with no error-severity findings.
+- `review-change` passed with no error-severity findings.
 - **Never commit or push without an explicit request from the user.**
 
 ## Workflow
@@ -81,6 +81,6 @@ Point the user there.
 
 ## Notes
 
-- AI review is **not** run here — `domain-review` already ran as a blocking
+- AI review is **not** run here — `review-change` already ran as a blocking
   step before this skill, on the working-tree diff. `ship-change` only commits
   and opens the PR; `/land-change` takes it from there.

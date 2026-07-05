@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Reviewer eval (ADR-0002): scores the domain-review domain agent against
+# Reviewer eval (ADR-0002): scores the review-change domain agent against
 # labelled diffs. bad-* must produce >=1 error finding (recall); good-* must
 # produce none (precision). Requires the `claude` CLI and `jq`.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-AGENTS_MD=".agents/skills/domain-review/AGENTS.md"
+AGENTS_MD=".agents/skills/review-change/AGENTS.md"
 CASES="eval/reviewer/cases.json"
 FILTER="${1:-}"
 

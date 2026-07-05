@@ -47,7 +47,7 @@ fast in-loop nudge, branch protection is the hard guarantee.
 - Block force-pushes and deletions on `main`.
 - **Required approvals: 0.** This is a solo repo — requiring an approval would
   just block the only author (you can't approve your own PR). The `verify` check
-  plus the `domain-review` self-check are the gate; keeping approvals at 0
+  plus the `review-change` self-check are the gate; keeping approvals at 0
   preserves "how much the AI carries" (ADR-0002).
 
 **Apply it (run later, needs GitHub access):**

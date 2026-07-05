@@ -5,7 +5,7 @@ actual product — the AI-engineering rails that let an agent keep building and
 operating it after day one: rules, reusable skills, day-2 agents, and an
 eval/verification loop.
 
-- **Live**: _deploy pending — see [docs/operations.md](docs/operations.md)_
+- **Live**: <https://nextlane-eight.vercel.app/>
 - **Demo login**: `demo@nextlane.test` / `demo-nextlane-2026`
 - **Domain**: one dealership's staff assemble priced offers (Quotes) —
   glossary in [CONTEXT.md](CONTEXT.md), lifecycle `draft → sent →

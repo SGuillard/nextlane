@@ -5,21 +5,23 @@ actual product — the AI-engineering rails that let an agent keep building and
 operating it after day one: rules, reusable skills, day-2 agents, and an
 eval/verification loop.
 
-- **Live**: <https://nextlane-eight.vercel.app/>
+- **Live**: [https://nextlane-eight.vercel.app/](https://nextlane-eight.vercel.app/)
 - **Demo login**: `demo@nextlane.test` / `demo-nextlane-2026`
 - **Domain**: one dealership's staff assemble priced offers (Quotes) —
-  glossary in [CONTEXT.md](CONTEXT.md), lifecycle `draft → sent →
-  accepted | declined | expired`, total always derived:
+  glossary in [CONTEXT.md](CONTEXT.md), lifecycle `draft → sent → accepted | declined | expired`, total always derived:
   `Σ line items − discount − trade-in credit`.
+- **GitHub CLI required**: [gh](https://cli.github.com/) installed and
+  authenticated (`gh auth login`) — `/open-change-pr` and `/merge-change-pr`
+  push, open PRs, read checks, and merge via it.
 
 ## The four artifacts
 
-| #   | Artifact                    | Where                                                                                                                                                                                                                                                                                                       |
-| --- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01  | Agent config & rules        | [AGENTS.md](AGENTS.md) (`CLAUDE.md` is a symlink to it) · [CONTEXT.md](CONTEXT.md) · [docs/adr/](docs/adr/)                                                                                                                                                                                                       |
-| 02  | Reusable skills & subagents | [.agents/skills/](.agents/skills/) — `review-change` (domain + code + security agents, always all three, in parallel), `spec-change`, `open-change-pr`, `merge-change-pr`, `grill-with-docs`                                                                 |
+| #   | Artifact                    | Where                                                                                                                                                                                                                                                                                                                |
+| --- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01  | Agent config & rules        | [AGENTS.md](AGENTS.md) (`CLAUDE.md` is a symlink to it) · [CONTEXT.md](CONTEXT.md) · [docs/adr/](docs/adr/)                                                                                                                                                                                                          |
+| 02  | Reusable skills & subagents | [.agents/skills/](.agents/skills/) — `review-change` (domain + code + security agents, always all three, in parallel), `spec-change`, `open-change-pr`, `merge-change-pr`, `grill-with-docs`                                                                                                                         |
 | 03  | Day-2 agents                | [`implement-change`](.agents/skills/implement-change/SKILL.md) · [`triage-bug`](.agents/skills/triage-bug/SKILL.md) · migrations inside implement-change ([ADR-0006](docs/adr/0006-migrations-at-deploy.md)) · dependency upgrades = Dependabot + triage takeover ([ADR-0008](docs/adr/0008-dependency-upgrades.md)) |
-| 04  | Eval & verification loop    | `npm run verify` + [CI](.github/workflows/ci.yml) (deterministic gate) · [eval/](eval/README.md) (evals for the rails themselves) · blocking pre-PR [`review-change`](.agents/skills/review-change/SKILL.md)                                                                                                |
+| 04  | Eval & verification loop    | `npm run verify` + [CI](.github/workflows/ci.yml) (deterministic gate) · [eval/](eval/README.md) (evals for the rails themselves) · blocking pre-PR [`review-change`](.agents/skills/review-change/SKILL.md)                                                                                                         |
 
 ## The verification loop
 
@@ -76,9 +78,40 @@ Inside a Claude Code session in this repo:
   then the fix, through the same gate.
 - **Review only**: `/review-change` on any working-tree diff — blocks on any
   error-severity finding from the domain, code, or security agents.
-- **Rails regression**: `./eval/reviewer/run.sh` scores the domain reviewer
-  against labelled diffs ([eval/README.md](eval/README.md)); run it whenever a
-  skill or `CLAUDE.md` changes.
+- **Rails regression**: see [Evals](#evals) below.
+
+## Evals
+
+`npm run verify` asks **is the app correct?** The [eval/](eval/README.md) suite
+asks **is the AI machinery still good?** (ADR-0002). Run it when a skill, agent
+prompt, or `CLAUDE.md` changes — not on every PR: it puts a live model in the
+loop, so it is slow, costs tokens, and is non-deterministic. CI stays the
+per-PR merge gate; evals regression-test the layer above it.
+
+```mermaid
+flowchart TB
+  subgraph every["Every change — deterministic"]
+    VERIFY["npm run verify\nis the app correct?\nCI merge gate"]
+  end
+
+  subgraph ondemand["Rails change only — live model"]
+    subgraph reviewer["Reviewer eval"]
+      PATCH["Labelled patches\nbad-* → must flag error\ngood-* → must stay silent"]
+      DOM["Domain agent\n(review-change prompt)"]
+      RSCORE["./eval/reviewer/run.sh\nrecall + precision"]
+      PATCH --> DOM --> RSCORE
+    end
+
+    subgraph builder["Builder eval"]
+      GOLD["Golden specs"]
+      IMP["/implement-change\n(disposable worktree)"]
+      BSCORE["gate · review · spec fidelity · tier"]
+      GOLD --> IMP --> BSCORE
+    end
+  end
+```
+
+Details and commands: [eval/README.md](eval/README.md).
 
 ## Stack
 

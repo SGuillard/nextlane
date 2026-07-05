@@ -26,41 +26,53 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="card" style={{ maxWidth: 380, margin: "10vh auto" }}>
-      <h1>Sign in</h1>
-      <p className="muted">
-        Dealership staff access. Accounts are provisioned by the seed — see the
-        README for the demo credentials.
-      </p>
-      <form onSubmit={submit}>
-        <p>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ width: "100%" }}
-          />
+    <div className="mx-auto mt-[8vh] max-w-sm">
+      <div className="reveal text-center">
+        <p className="m-0 font-mono text-[11px] uppercase tracking-[0.28em] text-gauge-400">
+          Dealer Management
         </p>
-        <p>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{ width: "100%" }}
-          />
+        <p className="m-0 font-display text-5xl font-bold uppercase tracking-wide">
+          Next<span className="text-gauge-400">lane</span>
         </p>
-        {error && <p className="error">{error}</p>}
-        <button className="primary" type="submit" disabled={busy}>
-          {busy && <span className="spinner" aria-hidden />}
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+      </div>
+      <div className="card reveal mt-6 p-6 [animation-delay:120ms]">
+        <h1 className="mt-0 text-2xl">Sign in</h1>
+        <p className="muted mt-0 text-sm">
+          Dealership staff access. Accounts are provisioned by the seed — see the
+          README for the demo credentials.
+        </p>
+        <form onSubmit={submit}>
+          <p>
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full"
+            />
+          </p>
+          <p>
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full"
+            />
+          </p>
+          {error && <p className="error">{error}</p>}
+          <p className="mb-0 mt-5">
+            <button className="primary w-full" type="submit" disabled={busy}>
+              {busy && <span className="spinner" aria-hidden />}
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </p>
+        </form>
+      </div>
     </div>
   );
 }

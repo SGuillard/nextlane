@@ -19,17 +19,22 @@ export default async function NewQuotePage({
   ]);
 
   return (
-    <>
-      <h1>New quote</h1>
-      <p className="muted">
-        A quote prices one vehicle for one customer. It starts as a draft with
-        the vehicle as its first line item.
-      </p>
-      {error && <p className="error">{error}</p>}
-      <form action={createQuote} className="card">
+    <div className="mx-auto max-w-xl">
+      <div className="reveal">
+        <p className="m-0 font-mono text-[11px] uppercase tracking-[0.22em] text-gauge-400">
+          Draft
+        </p>
+        <h1 className="mb-2">New quote</h1>
+        <p className="muted mt-0">
+          A quote prices one vehicle for one customer. It starts as a draft with
+          the vehicle as its first line item.
+        </p>
+      </div>
+      {error && <p className="error reveal">{error}</p>}
+      <form action={createQuote} className="card reveal mt-4 [animation-delay:100ms]">
         <p>
           <label htmlFor="customerId">Customer</label>
-          <select id="customerId" name="customerId" required defaultValue="">
+          <select id="customerId" name="customerId" required defaultValue="" className="w-full">
             <option value="" disabled>
               Select a customer…
             </option>
@@ -42,7 +47,7 @@ export default async function NewQuotePage({
         </p>
         <p>
           <label htmlFor="vehicleId">Vehicle</label>
-          <select id="vehicleId" name="vehicleId" required defaultValue="">
+          <select id="vehicleId" name="vehicleId" required defaultValue="" className="w-full">
             <option value="" disabled>
               Select a vehicle…
             </option>
@@ -53,8 +58,10 @@ export default async function NewQuotePage({
             ))}
           </select>
         </p>
-        <SubmitButton className="primary">Create draft</SubmitButton>
+        <p className="mb-0 mt-5">
+          <SubmitButton className="primary">Create draft</SubmitButton>
+        </p>
       </form>
-    </>
+    </div>
   );
 }

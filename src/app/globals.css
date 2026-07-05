@@ -1,219 +1,407 @@
-:root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --border: #d9dde3;
-  --text: #1b1f24;
-  --muted: #5c6570;
-  --accent: #1d4ed8;
-  --accent-text: #ffffff;
-  --danger: #b42318;
-  --ok: #067647;
-  --warn: #b54708;
+@import "tailwindcss";
+
+/*
+ * Night-showroom theme: dark asphalt surfaces, instrument-amber accent,
+ * condensed display type. Fonts are wired in layout.tsx via next/font and
+ * exposed as CSS variables (--font-big-shoulders, --font-saira,
+ * --font-spline-mono).
+ */
+@theme {
+  --color-asphalt-950: #0a0d10;
+  --color-asphalt-900: #10151b;
+  --color-asphalt-850: #151b22;
+  --color-asphalt-800: #1b232d;
+  --color-asphalt-700: #29333f;
+  --color-asphalt-600: #3b4855;
+
+  --color-chrome-100: #ece7db;
+  --color-chrome-300: #b9bdb9;
+  --color-chrome-500: #8e99a4;
+
+  --color-gauge-200: #ffd9a3;
+  --color-gauge-300: #ffc878;
+  --color-gauge-400: #ffb254;
+  --color-gauge-500: #f59e2d;
+  --color-gauge-600: #cf7d12;
+
+  --color-ok-300: #7fe3a7;
+  --color-ok-400: #56d489;
+  --color-danger-300: #ffb4ae;
+  --color-danger-400: #ff6157;
+  --color-rust-400: #c07b3a;
+
+  --font-display: var(--font-big-shoulders);
+  --font-sans: var(--font-saira);
+  --font-mono: var(--font-spline-mono);
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  body {
+    min-height: 100dvh;
+    color: var(--color-chrome-100);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    /* Layered atmosphere: amber glow up top, faint vertical grid, asphalt falloff. */
+    background:
+      radial-gradient(
+        60rem 30rem at 72% -12rem,
+        color-mix(in srgb, var(--color-gauge-500) 10%, transparent),
+        transparent 70%
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgb(236 231 219 / 0.02) 0 1px,
+        transparent 1px 72px
+      ),
+      linear-gradient(180deg, var(--color-asphalt-900) 0%, var(--color-asphalt-950) 100%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: var(--color-gauge-500);
+    color: var(--color-asphalt-950);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    text-transform: uppercase;
+    margin: 0.5rem 0 1rem;
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-chrome-300);
+    margin: 2rem 0 0.75rem;
+  }
+
+  /* Gauge-needle rule trailing each section heading. */
+  h2::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-asphalt-700), transparent);
+  }
+
+  p {
+    margin: 0.65rem 0;
+  }
+
+  a {
+    color: var(--color-gauge-300);
+    text-decoration: none;
+    transition: color 120ms ease;
+  }
+
+  a:hover {
+    color: var(--color-gauge-200);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gauge-400);
+    outline-offset: 2px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-asphalt-850);
+    border: 1px solid var(--color-asphalt-700);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-asphalt-700) 60%, transparent);
+    font-size: 14px;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  th {
+    background: var(--color-asphalt-900);
+    color: var(--color-chrome-500);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  tbody tr {
+    transition: background-color 120ms ease;
+  }
+
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--color-gauge-500) 5%, transparent);
+  }
+
+  label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-chrome-500);
+    margin-bottom: 6px;
+  }
+
+  input,
+  select {
+    font: inherit;
+    font-size: 14px;
+    color: var(--color-chrome-100);
+    padding: 9px 12px;
+    border: 1px solid var(--color-asphalt-600);
+    border-radius: 8px;
+    background: var(--color-asphalt-900);
+    min-width: 0;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  input::placeholder {
+    color: color-mix(in srgb, var(--color-chrome-500) 65%, transparent);
+  }
+
+  input:focus,
+  select:focus {
+    outline: none;
+    border-color: var(--color-gauge-500);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gauge-500) 22%, transparent);
+  }
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.5;
-}
+@layer components {
+  button,
+  .btn {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--color-asphalt-600);
+    background: transparent;
+    color: var(--color-chrome-100);
+    cursor: pointer;
+    /* .btn lets an <a> (e.g. next/link) look like a button without nesting a
+       <button> inside it — nested interactive elements are invalid/inaccessible. */
+    display: inline-block;
+    text-decoration: none;
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease,
+      background-color 120ms ease, color 120ms ease;
+  }
 
-main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 24px 16px 64px;
-}
+  button:hover,
+  .btn:hover {
+    border-color: var(--color-gauge-500);
+    color: var(--color-gauge-200);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
 
-header.site {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
+  button:active,
+  .btn:active {
+    transform: translateY(0);
+  }
 
-header.site .inner {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
+  button.primary,
+  .btn.primary {
+    background: var(--color-gauge-500);
+    border-color: var(--color-gauge-500);
+    color: var(--color-asphalt-950);
+  }
 
-header.site .brand {
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--text);
-}
+  button.primary:hover,
+  .btn.primary:hover {
+    background: var(--color-gauge-400);
+    color: var(--color-asphalt-950);
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--color-gauge-500) 35%, transparent);
+  }
 
-header.site .spacer {
-  flex: 1;
-}
+  button.danger {
+    color: var(--color-danger-400);
+    border-color: color-mix(in srgb, var(--color-danger-400) 50%, transparent);
+  }
 
-a {
-  color: var(--accent);
-}
+  button.danger:hover {
+    background: color-mix(in srgb, var(--color-danger-400) 12%, transparent);
+    border-color: var(--color-danger-400);
+    color: var(--color-danger-300);
+  }
 
-h1 {
-  font-size: 24px;
-  margin: 16px 0;
-}
+  button.linklike {
+    border: none;
+    background: none;
+    color: var(--color-gauge-300);
+    padding: 0;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
 
-h2 {
-  font-size: 18px;
-  margin: 24px 0 8px;
-}
+  button.linklike:hover {
+    color: var(--color-gauge-200);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transform: none;
+  }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
+  button:disabled {
+    opacity: 0.55;
+    transform: none;
+  }
 
-th,
-td {
-  text-align: left;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  font-size: 14px;
-}
+  /* Only signal "work in progress" when the button is busy with a pending
+     action, not for any other disabled reason. */
+  button:disabled:has(.spinner) {
+    cursor: progress;
+  }
 
-tr:last-child td {
-  border-bottom: none;
-}
+  .card {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 45%),
+      var(--color-asphalt-850);
+    border: 1px solid var(--color-asphalt-700);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
 
-th {
-  background: var(--bg);
-  color: var(--muted);
-  font-weight: 500;
-}
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
 
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 16px;
-}
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid var(--color-asphalt-600);
+    vertical-align: middle;
+  }
 
-.row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
+  .badge.draft {
+    color: var(--color-chrome-500);
+  }
 
-label {
-  display: block;
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
+  .badge.sent {
+    color: var(--color-gauge-300);
+    border-color: color-mix(in srgb, var(--color-gauge-500) 55%, transparent);
+    background: color-mix(in srgb, var(--color-gauge-500) 10%, transparent);
+  }
 
-input,
-select {
-  font: inherit;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  min-width: 0;
-}
+  .badge.sent::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--color-gauge-400);
+    vertical-align: 1px;
+    animation: badge-pulse 2.2s ease-in-out infinite;
+  }
 
-button,
-.btn {
-  font: inherit;
-  padding: 8px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  cursor: pointer;
-  /* .btn lets an <a> (e.g. next/link) look like a button without nesting a
-     <button> inside it — nested interactive elements are invalid/inaccessible. */
-  display: inline-block;
-  text-decoration: none;
-}
+  .badge.accepted {
+    color: var(--color-ok-300);
+    border-color: color-mix(in srgb, var(--color-ok-400) 50%, transparent);
+    background: color-mix(in srgb, var(--color-ok-400) 10%, transparent);
+  }
 
-button.primary,
-.btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
+  .badge.declined {
+    color: var(--color-danger-300);
+    border-color: color-mix(in srgb, var(--color-danger-400) 50%, transparent);
+    background: color-mix(in srgb, var(--color-danger-400) 10%, transparent);
+  }
 
-button.danger {
-  color: var(--danger);
-  border-color: var(--danger);
-}
+  .badge.expired {
+    color: var(--color-rust-400);
+    border-color: color-mix(in srgb, var(--color-rust-400) 50%, transparent);
+    background: color-mix(in srgb, var(--color-rust-400) 8%, transparent);
+  }
 
-button.linklike {
-  border: none;
-  background: none;
-  color: var(--accent);
-  padding: 0;
-  cursor: pointer;
-}
+  .error {
+    color: var(--color-danger-300);
+    background: color-mix(in srgb, var(--color-danger-400) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-danger-400) 40%, transparent);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    margin: 12px 0;
+  }
 
-.badge {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  border: 1px solid var(--border);
-  text-transform: capitalize;
-}
+  .muted {
+    color: var(--color-chrome-500);
+  }
 
-.badge.draft {
-  color: var(--muted);
-}
+  .spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 6px;
+    vertical-align: -0.15em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
 
-.badge.sent {
-  color: var(--accent);
-  border-color: var(--accent);
-}
+  .page-loader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    padding: 64px 0;
+    color: var(--color-chrome-500);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
 
-.badge.accepted {
-  color: var(--ok);
-  border-color: var(--ok);
-}
+  .page-loader .spinner {
+    width: 20px;
+    height: 20px;
+    margin-right: 0;
+    color: var(--color-gauge-400);
+  }
 
-.badge.declined {
-  color: var(--danger);
-  border-color: var(--danger);
-}
+  /* Page-load choreography: elements rise in, staggered via inline
+     animation-delay. `backwards` keeps them hidden during their delay. */
+  .reveal {
+    animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
 
-.badge.expired {
-  color: var(--warn);
-  border-color: var(--warn);
-}
-
-.error {
-  color: var(--danger);
-  font-size: 14px;
-  margin: 8px 0;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.spinner {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-right: 6px;
-  vertical-align: -0.15em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
+  /* Opacity-only variant for table rows — transforms on <tr> glitch with
+     collapsed borders. */
+  .reveal-fade {
+    animation: fade-in 0.5s ease backwards;
+  }
 }
 
 @keyframes spin {
@@ -222,36 +410,40 @@ button.linklike {
   }
 }
 
-button:disabled {
-  opacity: 0.7;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-/* Only signal "work in progress" when the button is busy with a pending
-   action, not for any other disabled reason. */
-button:disabled:has(.spinner) {
-  cursor: progress;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.page-loader {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: center;
-  padding: 64px 0;
-  color: var(--muted);
+@keyframes badge-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gauge-400) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px transparent;
+  }
 }
 
-.page-loader .spinner {
-  width: 20px;
-  height: 20px;
-  margin-right: 0;
-}
-
-.totals {
-  font-size: 14px;
-}
-
-.totals .total {
-  font-size: 18px;
-  font-weight: 600;
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-fade,
+  .badge.sent::before {
+    animation: none;
+  }
 }

@@ -46,8 +46,8 @@ that introduces it.
 - **Production bug** → `/triage-bug`: failing repro test first, then fix.
 - **Every change** ships only through: `npm run verify` green →
   `/domain-review` PASS (no `error` findings) → `/ship-change` (open PR) →
-  `/land-change` (wait for CI + Copilot review, resolve comments, merge on your
-  in-session approval — ADR-0009).
+  `/land-change` (wait for CI, launch the advisory non-blocking Copilot review,
+  resolve comments, merge on your in-session approval — ADR-0009).
 - **Branches**: never commit on `main` (hook + branch protection enforce it).
   Feature branches, Conventional Commits.
 - **Never commit or push without an explicit user request.**

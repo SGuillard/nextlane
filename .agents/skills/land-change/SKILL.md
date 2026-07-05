@@ -2,7 +2,7 @@
 name: land-change
 description: Assist through an open PR's Copilot review — one pass per run: analyze each review comment, propose a fix where warranted, and ask you to apply it; then merge on your explicit approval. Human-in-the-loop, never an autonomous loop. The tail after ship-change (ADR-0009). Use as /land-change.
 metadata:
-  version: '1.1.0'
+  version: '1.2.0'
   category: workflow
 ---
 
@@ -35,6 +35,11 @@ If there is no open PR, stop and say so — `/ship-change` opens it.
 
 ### 2. Get the Copilot review on the current HEAD
 
+The heterogeneous Copilot review is **launched on every land change** (ADR-0005,
+amended) — but it is **advisory and non-blocking (non-red)**: it is not a required
+status check, so its absence never gates merge. Merge is gated only by the human's
+in-session approval (ADR-0009), never by whether this review has posted.
+
 Fetch the review + its inline comments for the current HEAD:
 
 ```bash
@@ -43,8 +48,9 @@ gh api repos/{owner}/{repo}/pulls/<n>/comments   # its inline comments
 ```
 
 - **Copilot does not auto-review pushes** — it reviews only the commit present
-  when it was last requested. If there is no review whose `commit_id` matches
-  HEAD (e.g. you just pushed), tell the user and offer to request one:
+  when it was last requested. Since the review is launched on every land change,
+  if there is no review whose `commit_id` matches HEAD (e.g. you just pushed),
+  request one:
 
   ```bash
   gh api --method POST repos/{owner}/{repo}/pulls/<n>/requested_reviewers \

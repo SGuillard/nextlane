@@ -80,7 +80,7 @@ and re-run. Never weaken an invariant test to get to green; if an invariant is
 genuinely wrong, stop and raise it with the human (that's a domain decision,
 not a test fix).
 
-## 7. Domain review (blocking)
+## 7. Review change (blocking)
 
 Run `review-change` on the working-tree diff. Any `error` finding → `BLOCKED`:
 fix and re-run until `PASS`. This is the last step before anything becomes

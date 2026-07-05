@@ -22,8 +22,9 @@ eval/verification loop.
 | 04  | Eval & verification loop    | `npm run verify` + [CI](.github/workflows/ci.yml) (deterministic gate) · [eval/](eval/README.md) (evals for the rails themselves) · blocking pre-PR [`review-change`](.agents/skills/review-change/SKILL.md)                                                                                                |
 
 The loop they form: **build** (`/build-feature`) → **gate** (`npm run verify`)
-→ **review** (`/review-change`, blocking) → **ship** (`/ship-change`, human
-merges) → **observe** (runtime tripwires auto-open `triage` issues) →
+→ **review** (`/review-change`, blocking) → **ship** (`/ship-change`, opens
+the PR) → **land** (`/land-change`, merge on explicit approval) →
+**observe** (runtime tripwires auto-open `triage` issues) →
 **triage** (`/triage-bug`) → back into the gate. Decisions and their why:
 [docs/adr/](docs/adr/). Deliberate non-goals: multi-tenancy (ADR-0003), OAuth
 (ADR-0001), on-call log sweeps at current scale (ADR-0004).
@@ -43,8 +44,8 @@ Inside a Claude Code session in this repo:
   [bug template](.github/ISSUE_TEMPLATE/bug.yml) (or let a runtime tripwire
   open one), then `/triage-bug <issue number>` — failing repro test first,
   then the fix, through the same gate.
-- **Review only**: `/review-change` on any working-tree diff — blocks on
-  invariant or glossary violations.
+- **Review only**: `/review-change` on any working-tree diff — blocks on any
+  error-severity finding from the domain, code, or security agents.
 - **Rails regression**: `./eval/reviewer/run.sh` scores the domain reviewer
   against labelled diffs ([eval/README.md](eval/README.md)); run it whenever a
   skill or `CLAUDE.md` changes.

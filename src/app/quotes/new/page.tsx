@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { createQuote } from "../actions";
+import { SubmitButton } from "../../submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +53,7 @@ export default async function NewQuotePage({
             ))}
           </select>
         </p>
-        <button className="primary" type="submit">
-          Create draft
-        </button>
+        <SubmitButton className="primary">Create draft</SubmitButton>
       </form>
     </>
   );

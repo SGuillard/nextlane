@@ -47,6 +47,6 @@ also eval the rails themselves, not just the app.
 - Refined post-ship by later decisions: production bug triage
   ([ADR-0004](0004-production-bug-triage.md)); a heterogeneous advisory PR
   reviewer ([ADR-0005](0005-heterogeneous-pr-review.md)), which adds a second
-  different-family review on top of the same-family `domain-review`; and
+  different-family review on top of the same-family `review-change`; and
   dependency upgrades via Dependabot with `triage-bug` takeover on failure
   ([ADR-0008](0008-dependency-upgrades.md)).

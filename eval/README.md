@@ -9,7 +9,7 @@ above it.
 
 ## Reviewer eval — `reviewer/`
 
-Labelled diffs scored against the `domain-review` domain agent:
+Labelled diffs scored against the `review-change` domain agent:
 
 - **bad-*.patch** — planted violations the reviewer MUST flag as `error`
   (recall). One of them — `bad-total-ignores-tradein` — is the real drift this
@@ -25,7 +25,7 @@ Run it (requires the `claude` CLI and `jq`):
 ```
 
 The runner extracts the domain-agent prompt from
-`.agents/skills/domain-review/AGENTS.md` (single source of truth — editing the
+`.agents/skills/review-change/AGENTS.md` (single source of truth — editing the
 skill is exactly what this eval regression-tests), feeds each patch as the
 diff, and scores the JSON findings. Exit code is non-zero if any case fails.
 
@@ -50,7 +50,7 @@ Score per spec, recorded manually in the run log:
 | Check | Pass means |
 | --- | --- |
 | Gate | `npm run verify` green without human edits |
-| Review | `/domain-review` prints PASS |
+| Review | `/review-change` prints PASS |
 | Spec fidelity | every acceptance criterion has a matching test name |
 | Ceremony tier | the agent picked the tier the spec's header declares |
 

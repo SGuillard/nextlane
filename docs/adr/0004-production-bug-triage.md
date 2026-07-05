@@ -6,7 +6,7 @@
 
 How a bug in the **live** product becomes a verified fix. This is the day-2
 `triage-bug` agent's job — the "Observe & triage" half of the loop, as opposed to
-`domain-review`, which prevents bad changes *before* they ship. A production bug
+`review-change`, which prevents bad changes *before* they ship. A production bug
 flows: detection → a structured issue → reproduce (failing test) → diagnose →
 fix → the existing gate → a human-merged PR. The fix re-enters the same pre-ship
 rails on the way out; triage is just a second entry point into the gate.
@@ -18,7 +18,7 @@ detection ──► GitHub issue (bug template, `triage` label) ──► triage
                                                                   │
    reproduce (failing test = the contract) ──► diagnose root cause ──► fix
                                                                   │
-   GATE (npm run verify + invariants + domain-review) ──► open PR ──► human merges
+   GATE (npm run verify + invariants + review-change) ──► open PR ──► human merges
 ```
 
 ## Why this shape
@@ -55,7 +55,7 @@ request"). Triage inherits that posture:
 | --- | --- | --- |
 | Detect → intake (issue) | **auto** | "observe & triage" is the agent's job |
 | Reproduce → diagnose → fix | **auto** | "how much the AI carries" |
-| Gate + domain-review | **auto** | "never ship a change that didn't pass your gate" |
+| Gate + review-change | **auto** | "never ship a change that didn't pass your gate" |
 | Commit / push / open PR | **human-triggered** | authorizing the triage run *is* the request |
 | Merge / deploy | **human ack** | irreversible, outward-facing |
 

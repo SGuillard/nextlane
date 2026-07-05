@@ -84,7 +84,7 @@ which to apply.** Then stop and wait for their decision.
 
 - Apply only the approved fixes.
 - Gate: `npm run verify` green.
-- If a fix touches the domain, run `/domain-review` — PASS, no `error` findings.
+- If a fix touches the domain, run `/review-change` — PASS, no `error` findings.
 - Commit (Conventional Commits, `Co-Authored-By: Claude <noreply@anthropic.com>`)
   and push — this updates the PR.
 - Optionally post a resolution note (`gh pr comment`, allowed) so the threads

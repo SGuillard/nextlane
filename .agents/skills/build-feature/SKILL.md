@@ -1,6 +1,6 @@
 ---
 name: build-feature
-description: Implement a feature end to end from a requirement — tier the ceremony by risk, produce a grilled spec doc, derive tests first, implement through the gate and domain-review, then hand off to ship-change. The primary day-2 agent (ADR-0002). Use as /build-feature <requirement>.
+description: Implement a feature end to end from a requirement — tier the ceremony by risk, produce a grilled spec doc, derive tests first, implement through the gate and review-change, then hand off to ship-change. The primary day-2 agent (ADR-0002). Use as /build-feature <requirement>.
 metadata:
   version: '1.0.0'
   category: workflow
@@ -80,9 +80,9 @@ and re-run. Never weaken an invariant test to get to green; if an invariant is
 genuinely wrong, stop and raise it with the human (that's a domain decision,
 not a test fix).
 
-## 7. Domain review (blocking)
+## 7. Review change (blocking)
 
-Run `domain-review` on the working-tree diff. Any `error` finding → `BLOCKED`:
+Run `review-change` on the working-tree diff. Any `error` finding → `BLOCKED`:
 fix and re-run until `PASS`. This is the last step before anything becomes
 public.
 
@@ -98,7 +98,7 @@ the build run covers building; shipping is its own ack for risky-tier changes.
 | --- | --- |
 | Tier, spec draft | auto |
 | Spec approval (grill) | **human** — skipped for trivial tier |
-| Tests → implement → gate → domain-review | auto |
+| Tests → implement → gate → review-change | auto |
 | Commit / push / PR | human-triggered (`ship-change`) |
 | Merge / deploy | **human ack** |
 

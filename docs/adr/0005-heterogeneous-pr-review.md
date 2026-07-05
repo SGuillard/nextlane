@@ -30,7 +30,7 @@ This stacks with, rather than replaces, the existing review:
 
 | Review | When | Model | Behavior |
 | --- | --- | --- | --- |
-| `domain-review` | **pre-PR**, working-tree | Claude (same family) | **blocking** on `error` — hard guard before the PR exists |
+| `review-change` | **pre-PR**, working-tree | Claude (same family) | **blocking** on `error` — hard guard before the PR exists |
 | This ADR | **post-PR** | different family | **advisory** findings, **non-blocking**; launched on every land change |
 
 Same-family gate hard-stops bad changes before they are public; the different-

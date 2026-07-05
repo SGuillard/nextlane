@@ -67,8 +67,8 @@ must fail for the right reason before any implementation exists.
   functions (money, state machine) so they stay testable without a DB.
 - Respect the glossary (`CONTEXT.md`) in every identifier: `Quote`, not deal;
   `Customer`, not client. Amounts in integer euro cents via the `Money` helper.
-- Schema change? Edit `schema.prisma`, run `prisma migrate dev`
-  (vendored `prisma-cli` skill), and **commit the generated migration file**.
+- Schema change? Edit `schema.prisma`, run `prisma migrate dev`, and
+  **commit the generated migration file**.
   Migrations must be expand–contract (ADR-0006) — production applies them in
   the build, and rollback reverts code, never schema.
 - Expiry, statuses, totals: derive, don't store (ADR-0007, CONTEXT.md).

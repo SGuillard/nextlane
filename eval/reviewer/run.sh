@@ -45,6 +45,9 @@ while IFS= read -r case_json; do
   cleaned=$(sed -e 's/^```json//' -e 's/^```//' <<<"$response" | sed -e '/^```$/d')
 
   errors=$(jq '[.[] | select(.severity == "error")] | length' <<<"$cleaned" 2>/dev/null || echo "unparseable")
+  # jq on empty input exits 0 with no output (e.g. the claude call failed);
+  # treat that as unparseable, not as a zero-or-blank error count.
+  [ -z "$errors" ] && errors="unparseable"
 
   if [ "$errors" = "unparseable" ]; then
     verdict="FAIL (output was not a JSON findings array)"

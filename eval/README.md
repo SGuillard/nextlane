@@ -36,8 +36,8 @@ drifts. Full-loop behavior is the builder eval's job.
 ## Builder eval — `builder/`
 
 Golden specs run through `/build-feature` end to end, in a disposable git
-worktree per run (clean state, parallelizable — the worktree hooks in
-`.claude/settings.json` provision `node_modules` and `.env`):
+worktree per run (clean state, parallelizable — provision `node_modules` and
+`.env` in the worktree by hand before running):
 
 ```bash
 git worktree add ../nextlane-eval-01 main

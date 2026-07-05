@@ -31,8 +31,7 @@ schema production already has. Migrations connect over `DIRECT_URL` (direct
   Accepted at this scale; verify those PRs locally. Revisit with Supabase
   branch databases if it starts to bite.
 - **Day-2 "migration generation" is this path:** `build-feature` edits
-  `schema.prisma`, runs `prisma migrate dev` locally (vendored `prisma-cli`
-  skill), commits the generated migration file, and the normal gate + merge
+  `schema.prisma`, runs `prisma migrate dev` locally, commits the generated migration file, and the normal gate + merge
   applies it in production. No separate migrate agent needed.
 - Required env vars (`DATABASE_URL` pooled, `DIRECT_URL` direct) are recorded
   in [operations.md](../operations.md).

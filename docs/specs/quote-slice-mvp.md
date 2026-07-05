@@ -4,7 +4,7 @@ Tier: risky (establishes the money and lifecycle invariants everything else
 builds on)
 
 The founding spec — the slice the rails were built around. Later features are
-specified the same way and land through `/build-feature`.
+specified the same way and land through `/implement-change`.
 
 ## Goal
 

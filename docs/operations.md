@@ -130,8 +130,8 @@ a **different model family** than Claude reviews every PR. The posture is precis
 the review is **advisory** (findings inform the human's merge click, they never
 auto-veto) **and non-blocking / non-red** — it is **not** a required status check
 and never gates merge. What guarantees the fresh-eyes pass happens is *process*,
-not a gate: **`/land-change` launches the review on every land change** (ADR-0009),
-and the human's in-session approval is the merge gate.
+not a gate: **`/merge-change-pr` launches the review on every merge pass**
+(ADR-0009), and the human's in-session approval is the merge gate.
 
 **Reviewer — pick one** (running two just doubles PR noise):
 
@@ -140,8 +140,8 @@ and the human's in-session approval is the merge gate.
 | **GitHub Copilot code review** | non-Claude | PR review (comments) | chosen; native, no API key; needs a Copilot plan that includes code review |
 | Cursor Bugbot | non-Claude | PR review + comments | the `cursor[bot]` App is already installed but **disabled** — it currently posts only a "not enabled" notice on each push. Enable in the Cursor dashboard, or uninstall to stop the noise |
 
-**How the review is launched (every land change):** `/land-change` requests the
-Copilot review on the PR's current HEAD as its first step, so no land change
+**How the review is launched (every merge pass):** `/merge-change-pr` requests
+the Copilot review on the PR's current HEAD as its first step, so no merge pass
 skips it. To make the review also fire automatically on push (belt and braces),
 enable **automatic Copilot code review** in the repo/org Copilot settings — this
 is the one open to-do.

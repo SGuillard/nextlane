@@ -1,12 +1,12 @@
 ---
-name: land-change
-description: Assist through an open PR's Copilot review — one pass per run: analyze each review comment, propose a fix where warranted, and ask you to apply it; then merge on your explicit approval. Human-in-the-loop, never an autonomous loop. The tail after ship-change (ADR-0009). Use as /land-change.
+name: merge-change-pr
+description: Assist through an open PR's Copilot review — one pass per run: analyze each review comment, propose a fix where warranted, and ask you to apply it; then merge on your explicit approval. Human-in-the-loop, never an autonomous loop. The tail after open-change-pr (ADR-0009). Use as /merge-change-pr.
 metadata:
-  version: '1.2.0'
+  version: '1.3.0'
   category: workflow
 ---
 
-# Land Change
+# Merge Change PR
 
 Handles the Copilot review on an already-opened PR, then merges on your say-so.
 
@@ -18,7 +18,7 @@ an empty comment list, drives every step.
 
 ## Preconditions
 
-- A PR is open for the current branch (run `/ship-change` first if not).
+- A PR is open for the current branch (run `/open-change-pr` first if not).
 - You are on the feature branch, working tree clean.
 - **Autonomy (ADR-0009):** the agent may merge **only** after the user's explicit
   in-session approval. `deploy` stays human. Never merge without that approval.
@@ -31,11 +31,11 @@ an empty comment list, drives every step.
 gh pr view --json number,url,headRefOid,mergeable,mergeStateStatus
 ```
 
-If there is no open PR, stop and say so — `/ship-change` opens it.
+If there is no open PR, stop and say so — `/open-change-pr` opens it.
 
 ### 2. Get the Copilot review on the current HEAD
 
-The heterogeneous Copilot review is **launched on every land change** (ADR-0005,
+The heterogeneous Copilot review is **launched on every merge pass** (ADR-0005,
 amended) — but it is **advisory and non-blocking (non-red)**: it is not a required
 status check, so its absence never gates merge. Merge is gated only by the human's
 in-session approval (ADR-0009), never by whether this review has posted.
@@ -48,7 +48,7 @@ gh api repos/{owner}/{repo}/pulls/<n>/comments   # its inline comments
 ```
 
 - **Copilot does not auto-review pushes** — it reviews only the commit present
-  when it was last requested. Since the review is launched on every land change,
+  when it was last requested. Since the review is launched on every merge pass,
   if there is no review whose `commit_id` matches HEAD (e.g. you just pushed),
   request one:
 
@@ -95,8 +95,8 @@ which to apply.** Then stop and wait for their decision.
 The pushed commit is now unreviewed. **Do not loop.** Tell the user the state and
 let them choose:
 
-- **another review pass** — re-run `/land-change`, which re-requests Copilot on
-  the new HEAD (step 2); or
+- **another review pass** — re-run `/merge-change-pr`, which re-requests Copilot
+  on the new HEAD (step 2); or
 - **merge** — go to step 6; or
 - **stop** — leave the PR open.
 

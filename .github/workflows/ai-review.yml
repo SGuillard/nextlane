@@ -4,8 +4,8 @@ name: ai-review
 # review is ADVISORY and NON-BLOCKING. This job is INFORMATIONAL only — it reports
 # whether an accepted reviewer (Copilot / Cursor Bugbot) has posted, but it ALWAYS
 # exits 0 so it never turns the PR red and is never a merge gate. What guarantees
-# the review runs is process, not this job: `/land-change` requests the review on
-# every land change (ADR-0009). This workflow is NOT a required status check.
+# the review runs is process, not this job: `/merge-change-pr` requests the review
+# on every merge pass (ADR-0009). This workflow is NOT a required status check.
 # A future hard-stop is a deliberate flip (exit non-zero on error + require it).
 
 on:
@@ -65,6 +65,6 @@ jobs:
 
           echo "INFO: no different-family AI review found yet."
           echo "This check is advisory and non-blocking (ADR-0005) — it never gates merge."
-          echo "/land-change requests the review on every land change; merge is gated only"
+          echo "/merge-change-pr requests the review on every merge pass; merge is gated only"
           echo "by the human's in-session approval (ADR-0009), not by this signal."
           exit 0

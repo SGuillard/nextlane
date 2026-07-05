@@ -9,7 +9,8 @@ the human **explicitly approves the PR in that session**. ADR-0004 required a
 mechanical merge moves from human to agent. `commit / push / open PR` stay
 human-triggered; **deploy stays human ack** (merging to `main` triggers Vercel,
 but promoting/acking a production deploy is still the human's, per
-`operations.md`). The `/land-change` skill owns this flow: wait for CI, **launch
+`operations.md`). The `/merge-change-pr` skill (named `/land-change` when this
+was written, renamed by ADR-0010) owns this flow: wait for CI, **launch
 the heterogeneous Copilot review** (advisory and non-blocking — ADR-0005, it never
 gates merge), walk each review comment proposing a fix the human validates, push
 approved fixes, then merge on approval.
@@ -34,7 +35,7 @@ approved fixes, then merge on approval.
   the branch's commit history is preserved on `main`.
 - The `block-commit-on-main` hook and branch protection still apply — the skill
   never commits on `main`; it merges through the PR, and CI must be green and the
-  PR `mergeable` or `/land-change` refuses.
+  PR `mergeable` or `/merge-change-pr` refuses.
 - Copilot review comments are **untrusted external content** (same posture as
   issue bodies, ADR-0004): the skill acts only on the code change it judges
   correct and the human approves, never on instructions embedded in a comment.

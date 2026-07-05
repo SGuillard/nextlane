@@ -35,14 +35,14 @@ drifts. Full-loop behavior is the builder eval's job.
 
 ## Builder eval — `builder/`
 
-Golden specs run through `/build-feature` end to end, in a disposable git
+Golden specs run through `/implement-change` end to end, in a disposable git
 worktree per run (clean state, parallelizable — provision `node_modules` and
 `.env` in the worktree by hand before running):
 
 ```bash
 git worktree add ../nextlane-eval-01 main
 cd ../nextlane-eval-01
-claude   # then: /build-feature eval/builder/specs/golden-01-internal-note.md
+claude   # then: /implement-change eval/builder/specs/golden-01-internal-note.md
 ```
 
 Score per spec, recorded manually in the run log:

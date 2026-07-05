@@ -17,17 +17,47 @@ eval/verification loop.
 | #   | Artifact                    | Where                                                                                                                                                                                                                                                                                                       |
 | --- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 01  | Agent config & rules        | [AGENTS.md](AGENTS.md) (`CLAUDE.md` is a symlink to it) · [CONTEXT.md](CONTEXT.md) · [docs/adr/](docs/adr/)                                                                                                                                                                                                       |
-| 02  | Reusable skills & subagents | [.agents/skills/](.agents/skills/) — `review-change` (domain + code + security agents, always all three, in parallel), `ship-change`, `land-change`, `grill-with-docs`                                                                 |
-| 03  | Day-2 agents                | [`build-feature`](.agents/skills/build-feature/SKILL.md) · [`triage-bug`](.agents/skills/triage-bug/SKILL.md) · migrations inside build-feature ([ADR-0006](docs/adr/0006-migrations-at-deploy.md)) · dependency upgrades = Dependabot + triage takeover ([ADR-0008](docs/adr/0008-dependency-upgrades.md)) |
+| 02  | Reusable skills & subagents | [.agents/skills/](.agents/skills/) — `review-change` (domain + code + security agents, always all three, in parallel), `spec-change`, `open-change-pr`, `merge-change-pr`, `grill-with-docs`                                                                 |
+| 03  | Day-2 agents                | [`implement-change`](.agents/skills/implement-change/SKILL.md) · [`triage-bug`](.agents/skills/triage-bug/SKILL.md) · migrations inside implement-change ([ADR-0006](docs/adr/0006-migrations-at-deploy.md)) · dependency upgrades = Dependabot + triage takeover ([ADR-0008](docs/adr/0008-dependency-upgrades.md)) |
 | 04  | Eval & verification loop    | `npm run verify` + [CI](.github/workflows/ci.yml) (deterministic gate) · [eval/](eval/README.md) (evals for the rails themselves) · blocking pre-PR [`review-change`](.agents/skills/review-change/SKILL.md)                                                                                                |
 
-The loop they form: **build** (`/build-feature`) → **gate** (`npm run verify`)
-→ **review** (`/review-change`, blocking) → **ship** (`/ship-change`, opens
-the PR) → **land** (`/land-change`, merge on explicit approval) →
-**observe** (runtime tripwires auto-open `triage` issues) →
-**triage** (`/triage-bug`) → back into the gate. Decisions and their why:
-[docs/adr/](docs/adr/). Deliberate non-goals: multi-tenancy (ADR-0003), OAuth
-(ADR-0001), on-call log sweeps at current scale (ADR-0004).
+## The verification loop
+
+```mermaid
+flowchart TB
+  subgraph entry["Entry points"]
+    IMP["/implement-change\n(spec + docs via /spec-change)"]
+    TRI["/triage-bug\n(failing repro test first)"]
+  end
+
+  subgraph ship["Pre-ship rail (every change)"]
+    GATE["Gate\nnpm run verify"]
+    REV["/review-change\nblocking pre-PR review\n3 subagents: domain, code, security"]
+    OPEN["/open-change-pr\ncommit, push, open PR via gh"]
+    MERGE["/merge-change-pr\nCI + advisory Copilot review\nmerge on explicit approval"]
+  end
+
+  subgraph prod["Post-ship observe"]
+    DEPLOY["Deploy"]
+    TW["Runtime tripwires"]
+    ISSUE["Auto-open triage issue"]
+  end
+
+  IMP --> GATE
+  GATE --> REV
+  REV --> OPEN
+  OPEN --> MERGE
+  MERGE --> DEPLOY
+  DEPLOY --> TW
+  TW --> ISSUE
+  ISSUE --> TRI
+  TRI --> GATE
+```
+
+Decisions and their why: [docs/adr/](docs/adr/). Deliberate non-goals:
+multi-tenancy ([ADR-0003](docs/adr/0003-single-dealership.md)), OAuth
+([ADR-0001](docs/adr/0001-stack-and-auth.md)), on-call log sweeps at current
+scale ([ADR-0004](docs/adr/0004-production-bug-triage.md)).
 
 `npm run verify` = lint + typecheck + tests + build. It is deliberately
 DB-free (domain logic is pure), so CI needs no secrets.
@@ -36,9 +66,9 @@ DB-free (domain logic is pure), so CI needs no secrets.
 
 Inside a Claude Code session in this repo:
 
-- **Feature**: `/build-feature add an internal note field to quotes` — tiers
-  the ceremony, writes a spec to `docs/specs/`, derives failing tests,
-  implements, gates, reviews. Golden specs to try:
+- **Feature**: `/implement-change add an internal note field to quotes` —
+  tiers the ceremony, writes a spec to `docs/specs/` (via `/spec-change`),
+  derives failing tests, implements, gates, reviews. Golden specs to try:
   [eval/builder/specs/](eval/builder/specs/).
 - **Bug**: file an issue with the
   [bug template](.github/ISSUE_TEMPLATE/bug.yml) (or let a runtime tripwire

@@ -1,8 +1,8 @@
 ---
 name: review-change
-description: Blocking review of the working-tree diff BEFORE a PR is opened. Always runs three agents in parallel — domain, code, security — and checks the diff against CONTEXT.md, the ADRs, and the project invariants. A blocking self-check inside build-feature / triage-bug. Use as /review-change.
+description: Blocking review of the working-tree diff BEFORE a PR is opened. Always runs three agents in parallel — domain, code, security — and checks the diff against CONTEXT.md, the ADRs, and the project invariants. A blocking self-check inside implement-change / triage-bug. Use as /review-change.
 metadata:
-  version: '2.0.0'
+  version: '2.1.0'
   category: review
 ---
 
@@ -10,12 +10,13 @@ metadata:
 
 Reviews the current change against the project's domain model, code quality,
 and security posture **before it ships**. Blocking: if any error-severity
-finding remains, the change must not proceed to `ship-change` — fix and re-run.
+finding remains, the change must not proceed to `open-change-pr` — fix and
+re-run.
 
 ## When it runs
 
-The last step of `build-feature` / `triage-bug`, after the gate
-(`npm run verify`) is green and before `ship-change`. It operates on the
+The last step of `implement-change` / `triage-bug`, after the gate
+(`npm run verify`) is green and before `open-change-pr`. It operates on the
 **working-tree diff**, not a GitHub PR — the goal is to catch problems before
 anything is public.
 
@@ -55,5 +56,5 @@ If the combined diff is empty, report "nothing to review" and stop.
 6. **Gate:** if any `error` finding remains, print `BLOCKED` and the fix list,
    and stop the loop. Otherwise print `PASS`.
 
-No GitHub interaction — this runs before the PR exists. `ship-change` opens the
-PR afterwards.
+No GitHub interaction — this runs before the PR exists. `open-change-pr` opens
+the PR afterwards.

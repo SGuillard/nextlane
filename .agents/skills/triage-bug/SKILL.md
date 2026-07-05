@@ -1,8 +1,8 @@
 ---
 name: triage-bug
-description: Turn a production bug into a verified fix — consume the structured bug issue, reproduce with a failing test, diagnose the root cause, fix, then run the gate and review-change before handing off to ship-change. The observe-and-triage day-2 agent (ADR-0004). Use as /triage-bug <issue number or description>.
+description: Turn a production bug into a verified fix — consume the structured bug issue, reproduce with a failing test, diagnose the root cause, fix, then run the gate and review-change before handing off to open-change-pr. The observe-and-triage day-2 agent (ADR-0004). Use as /triage-bug <issue number or description>.
 metadata:
-  version: '1.0.0'
+  version: '1.1.0'
   category: workflow
 ---
 
@@ -10,7 +10,7 @@ metadata:
 
 Turns a bug in the **live** product into a verified fix through the same gate
 every change passes. The failing repro test is this skill's contract, the way
-a grilled spec is `build-feature`'s: the bug's acceptance criterion is "this
+a grilled spec is `implement-change`'s: the bug's acceptance criterion is "this
 no longer happens", so the red→green test *is* the spec. No grilling needed.
 
 ## 0. Mitigation comes first (two tracks, ADR-0004)
@@ -62,9 +62,11 @@ Same as every change: `npm run verify` green, then `/review-change` → PASS.
 
 ## 5. Hand off
 
-`/ship-change` on explicit request — branch `fix/<kebab-description>`, commit
+`/open-change-pr` on explicit request — branch `fix/<kebab-description>`, commit
 `fix: …`, PR whose body links the issue (`Fixes #<n>`) and names the repro
-test. A human merges (auto-intake, never auto-merge — ADR-0004).
+test. `/merge-change-pr` then drives the PR to merged — merge only on explicit
+in-session approval (auto-intake, never an unapproved merge — ADR-0004,
+amended by ADR-0009).
 
 ## Autonomy boundary (ADR-0004)
 
@@ -72,4 +74,5 @@ test. A human merges (auto-intake, never auto-merge — ADR-0004).
 | --- | --- |
 | Intake → reproduce → diagnose → fix → gate → review | agent |
 | Commit / push / open PR | human-triggered — authorizing the triage run is the request for trivial fixes |
-| Merge / deploy | human ack — always, for anything touching money or the state machine |
+| Merge | agent executes on explicit in-session approval (`merge-change-pr`, ADR-0009) |
+| Deploy | human ack — always, for anything touching money or the state machine |

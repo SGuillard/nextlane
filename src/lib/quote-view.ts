@@ -6,6 +6,7 @@ import {
   type QuoteStatus,
   computeTotalCents,
   effectiveStatus,
+  expiryNotice,
 } from "@/domain/quote";
 
 interface PersistedQuote {
@@ -34,6 +35,10 @@ export function toIntegritySnapshot(q: PersistedQuote): QuoteIntegritySnapshot {
 
 export function quoteEffectiveStatus(q: PersistedQuote, now = new Date()): QuoteStatus {
   return effectiveStatus(q.status, q.expiresAt, now);
+}
+
+export function quoteExpiryNotice(q: PersistedQuote, now = new Date()): string | null {
+  return expiryNotice(q.status, q.expiresAt, now);
 }
 
 export function quoteSubtotalCents(q: PersistedQuote): number {

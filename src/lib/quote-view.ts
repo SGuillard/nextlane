@@ -5,6 +5,7 @@ import {
   type QuoteIntegritySnapshot,
   type QuoteStatus,
   computeTotalCents,
+  daysUntilExpiry,
   effectiveStatus,
 } from "@/domain/quote";
 
@@ -34,6 +35,16 @@ export function toIntegritySnapshot(q: PersistedQuote): QuoteIntegritySnapshot {
 
 export function quoteEffectiveStatus(q: PersistedQuote, now = new Date()): QuoteStatus {
   return effectiveStatus(q.status, q.expiresAt, now);
+}
+
+// The days-until-expiry countdown, as ready-to-render copy. Only a quote whose
+// effective status is `sent` has a live countdown; every other status (draft,
+// expired, accepted, declined) returns null and shows nothing (ADR-0007).
+export function quoteExpiryCountdown(q: PersistedQuote, now = new Date()): string | null {
+  if (q.expiresAt === null) return null;
+  if (effectiveStatus(q.status, q.expiresAt, now) !== "sent") return null;
+  const days = daysUntilExpiry(q.expiresAt, now);
+  return `${days} ${days === 1 ? "day" : "days"} left`;
 }
 
 export function quoteSubtotalCents(q: PersistedQuote): number {

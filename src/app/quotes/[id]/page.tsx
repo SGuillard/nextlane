@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import {
   quoteEffectiveStatus,
+  quoteExpiryCountdown,
   quoteSubtotalCents,
   quoteTotalCents,
   toIntegritySnapshot,
@@ -44,7 +45,9 @@ export default async function QuoteDetailPage({
   // Tripwire on read: silent corruption in stored data becomes a triage issue.
   assertQuoteIntegrity(toIntegritySnapshot(quote));
 
-  const status = quoteEffectiveStatus(quote);
+  const now = new Date();
+  const status = quoteEffectiveStatus(quote, now);
+  const countdown = quoteExpiryCountdown(quote, now);
   const editable = isEditable(quote.status);
   const decidable = status === "sent";
 
@@ -74,6 +77,7 @@ export default async function QuoteDetailPage({
           {quote.vehicle.make} {quote.vehicle.model} ({quote.vehicle.year})
           {quote.expiresAt &&
             ` · ${status === "expired" ? "expired" : "valid until"} ${quote.expiresAt.toLocaleDateString("en-GB")}`}
+          {countdown && ` · ${countdown}`}
         </p>
       </div>
 

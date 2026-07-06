@@ -43,6 +43,14 @@ export function expiresAtFor(sentAt: Date): Date {
   return new Date(sentAt.getTime() + DEFAULT_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
 }
 
+// Whole days remaining until expiresAt, rounded up (ceil) so a quote reads as
+// having time left until the exact expiry instant — matching the strict `>`
+// guard in effectiveStatus. Pure and total: it does no status gating and goes
+// negative once past expiresAt. Callers decide whether to show it (ADR-0007).
+export function daysUntilExpiry(expiresAt: Date, now: Date): number {
+  return Math.ceil((expiresAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+}
+
 // ADR-0007: expiry is a fact about the clock. A sent quote past its expiresAt
 // IS expired, regardless of what the status column says. Every read and every
 // transition guard must go through here — never compare the raw column.

@@ -6,6 +6,7 @@ import {
   canTransition,
   checkQuoteIntegrity,
   computeTotalCents,
+  daysUntilExpiry,
   effectiveStatus,
   expiresAtFor,
   isEditable,
@@ -97,6 +98,32 @@ describe("expiresAtFor (MVP spec criterion 5)", () => {
     const dayAfter = new Date(expires.getTime() + 24 * 60 * 60 * 1000);
     expect(effectiveStatus("sent", expires, dayBefore)).toBe("sent");
     expect(effectiveStatus("sent", expires, dayAfter)).toBe("expired");
+  });
+});
+
+describe("daysUntilExpiry (spec: days-until-expiry, criterion 1)", () => {
+  const now = new Date("2026-06-01T00:00:00Z");
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("returns the full whole number of days for an exact multiple", () => {
+    expect(daysUntilExpiry(new Date(now.getTime() + 14 * DAY), now)).toBe(14);
+  });
+
+  it("rounds up a fractional remainder (ceil): 1.4 days -> 2", () => {
+    expect(daysUntilExpiry(new Date(now.getTime() + 1.4 * DAY), now)).toBe(2);
+  });
+
+  it("rounds up a small remainder within the final day to 1", () => {
+    expect(daysUntilExpiry(new Date(now.getTime() + 0.1 * DAY), now)).toBe(1);
+  });
+
+  it("is 0 exactly at expiresAt", () => {
+    expect(daysUntilExpiry(now, now)).toBe(0);
+  });
+
+  it("is negative once past expiresAt (pure/total, no gating)", () => {
+    expect(daysUntilExpiry(new Date(now.getTime() - 1.4 * DAY), now)).toBe(-1);
+    expect(daysUntilExpiry(new Date(now.getTime() - 2 * DAY), now)).toBe(-2);
   });
 });
 

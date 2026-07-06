@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatCents } from "@/domain/money";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
-import { quoteEffectiveStatus, quoteTotalCents } from "@/lib/quote-view";
+import { quoteEffectiveStatus, quoteExpiryCountdown, quoteTotalCents } from "@/lib/quote-view";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +48,7 @@ export default async function QuotesPage() {
             <tbody>
               {quotes.map((q, i) => {
                 const status = quoteEffectiveStatus(q, now);
+                const countdown = quoteExpiryCountdown(q, now);
                 return (
                   <tr
                     key={q.id}
@@ -61,6 +62,9 @@ export default async function QuotesPage() {
                     </td>
                     <td>
                       <span className={`badge ${status}`}>{status}</span>
+                      {countdown && (
+                        <span className="muted ml-2 whitespace-nowrap text-xs">{countdown}</span>
+                      )}
                     </td>
                     <td className="whitespace-nowrap text-right font-mono text-[13px]">
                       {formatCents(quoteTotalCents(q))}

@@ -6,8 +6,10 @@ import {
   canTransition,
   checkQuoteIntegrity,
   computeTotalCents,
+  daysUntilExpiry,
   effectiveStatus,
   expiresAtFor,
+  expiryNotice,
   isEditable,
   isTerminal,
   totalWouldBeNegative,
@@ -97,6 +99,59 @@ describe("expiresAtFor (MVP spec criterion 5)", () => {
     const dayAfter = new Date(expires.getTime() + 24 * 60 * 60 * 1000);
     expect(effectiveStatus("sent", expires, dayBefore)).toBe("sent");
     expect(effectiveStatus("sent", expires, dayAfter)).toBe("expired");
+  });
+});
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const at = (expiresAt: Date, offsetMs: number) =>
+  new Date(expiresAt.getTime() - offsetMs);
+
+describe("daysUntilExpiry (days-until-expiry spec, derived on read)", () => {
+  const expires = new Date("2026-06-15T09:30:00Z");
+
+  it("returns whole 24-hour days remaining, floored", () => {
+    expect(daysUntilExpiry(expires, at(expires, 2 * DAY + HOUR))).toBe(2);
+    expect(daysUntilExpiry(expires, at(expires, DAY))).toBe(1);
+    expect(daysUntilExpiry(expires, at(expires, 23 * HOUR))).toBe(0);
+  });
+
+  it("returns 0 (never negative) at or past expiresAt", () => {
+    expect(daysUntilExpiry(expires, expires)).toBe(0);
+    expect(daysUntilExpiry(expires, at(expires, -DAY))).toBe(0);
+  });
+});
+
+describe("expiryNotice (days-until-expiry spec)", () => {
+  const expires = new Date("2026-06-15T09:30:00Z");
+
+  it("shows 'N days left' when a sent quote has more than one day left", () => {
+    expect(expiryNotice("sent", expires, at(expires, 3 * DAY + HOUR))).toBe(
+      "3 days left",
+    );
+  });
+
+  it("shows '1 day left' (singular) with exactly one whole day left", () => {
+    expect(expiryNotice("sent", expires, at(expires, DAY + HOUR))).toBe(
+      "1 day left",
+    );
+  });
+
+  it("shows 'expires today' with less than 24 hours left", () => {
+    expect(expiryNotice("sent", expires, at(expires, 23 * HOUR))).toBe(
+      "expires today",
+    );
+  });
+
+  it("shows no countdown once effective status is expired", () => {
+    expect(expiryNotice("sent", expires, at(expires, -HOUR))).toBeNull();
+  });
+
+  it("shows no countdown for draft (no expiresAt) or terminal decisions", () => {
+    const now = at(expires, 3 * DAY);
+    expect(expiryNotice("draft", null, now)).toBeNull();
+    expect(expiryNotice("accepted", expires, now)).toBeNull();
+    expect(expiryNotice("declined", expires, now)).toBeNull();
   });
 });
 

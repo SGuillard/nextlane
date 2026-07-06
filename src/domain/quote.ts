@@ -57,6 +57,34 @@ export function effectiveStatus(
   return status;
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// Whole 24-hour days remaining before a quote expires, derived on read like
+// effectiveStatus (ADR-0007) — never stored. Floored: 2d1h left → 2, exactly
+// 24h → 1, 23h → 0. Never negative; a quote at or past expiresAt returns 0
+// (it is already expired via effectiveStatus).
+export function daysUntilExpiry(expiresAt: Date, now: Date): number {
+  const remaining = expiresAt.getTime() - now.getTime();
+  if (remaining <= 0) return 0;
+  return Math.floor(remaining / MS_PER_DAY);
+}
+
+// The expiry countdown line shown on a quote. Only a quote whose effective
+// status is still `sent` gets one — draft (no expiresAt), expired, accepted,
+// and declined all return null. "expires today" covers the final <24h.
+export function expiryNotice(
+  status: QuoteStatus,
+  expiresAt: Date | null,
+  now: Date,
+): string | null {
+  if (expiresAt === null) return null;
+  if (effectiveStatus(status, expiresAt, now) !== "sent") return null;
+  const days = daysUntilExpiry(expiresAt, now);
+  if (days === 0) return "expires today";
+  if (days === 1) return "1 day left";
+  return `${days} days left`;
+}
+
 export interface TotalInput {
   lineItemAmountsCents: readonly number[];
   discountCents: number;
